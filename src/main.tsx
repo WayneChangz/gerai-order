@@ -55,4 +55,10 @@ function App() {
     </Router>
   );
 }
+// Selepas laman dikemas kini, tab lama cari fail yang dah tiada. Muat semula sekali supaya dapat versi baru.
+window.addEventListener('vite:preloadError', (e) => {
+  const k = 'gerai-muat-semula', last = Number(sessionStorage.getItem(k) ?? 0);
+  if (Date.now() - last < 20_000) return;
+  e.preventDefault(); sessionStorage.setItem(k, String(Date.now())); location.reload();
+});
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={qc}><App /></QueryClientProvider></StrictMode>);
