@@ -104,8 +104,9 @@ function Header({ data: { stall } }: { data: Storefront }) {
       </div>
       {!stall.is_open && <p className="bg-dakwat px-4 py-3 text-center font-semibold text-white">Gerai tutup. Menu boleh ditengok, order dibuka semula bila gerai mula niaga.</p>}
       {stall.notice && <p className="bg-biru px-4 py-3 text-center font-semibold text-white">{stall.notice}</p>}
-      {mine.data?.map((o) => o && <Link key={o.token} to={`/o/${o.token}`} className={`block px-4 py-3 text-center font-bold underline ${o.status === 'ready' ? 'bg-jingga text-dakwat' : 'bg-biru-tua text-white'}`}>
-        Order {orderNo(o.number)} {o.status === 'ready' ? 'dah siap, datang ambil' : o.status === 'cooking' ? 'sedang disediakan' : 'dah dihantar ke gerai'}</Link>)}
+      {mine.data?.map((o) => o && <Link key={o.token} to={`/o/${o.token}`} className={`block border-b border-white/30 px-4 py-3 text-center ${o.status === 'ready' ? 'bg-jingga text-dakwat' : 'bg-biru-tua text-white'}`}>
+        <span className="font-bold underline">Order {orderNo(o.number)} {o.status === 'ready' ? 'dah siap, datang ambil' : o.status === 'cooking' ? 'sedang disediakan' : 'pending'}</span>
+        <span className="block text-sm">{o.items.map((l) => `${l.qty} x ${l.name}${l.choices ? ` (${l.choices})` : ''}`).join(', ')}. {rm(o.total_sen)}</span></Link>)}
     </header>
   );
 }

@@ -48,3 +48,15 @@ export const csv = (rows: (string | number)[][]) => '\ufeff' + rows.map((r) => r
   const s = typeof c === 'string' && /^[=+\-@]/.test(c) ? `'${c}` : String(c);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }).join(',')).join('\r\n');
+
+/** Mesej WhatsApp siap isi: nombor, makanan, jumlah, cara bayar dan pautan status. */
+export function orderMessage(o: { number: number; customer_name: string; total_sen: number; payment_method: string; paid_at: string | null; pickup_at: string | null; note: string; items: { qty: number; name: string; choices: string; note: string }[] }, link: string) {
+  return [
+    `Hai, saya ${o.customer_name} dah buat order *${orderNo(o.number)}*.`, '',
+    ...o.items.map((l) => `${l.qty} x ${l.name}${l.choices || l.note ? ` (${[l.choices, l.note].filter(Boolean).join(', ')})` : ''}`),
+    `Jumlah: *${rm(o.total_sen)}*`,
+    `Bayaran: ${o.paid_at ? 'dah dibayar' : o.payment_method === 'qr' ? 'QR DuitNow' : 'tunai masa ambil'}`,
+    `Ambil: ${o.pickup_at ? jam(o.pickup_at) : 'secepat mungkin'}`,
+    ...(o.note ? [`Nota: ${o.note}`] : []), ...(link ? ['', link] : []),
+  ].join('\n');
+}

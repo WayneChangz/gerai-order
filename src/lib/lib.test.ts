@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessDate, csv, jam, nextTime, normalizePhone, parseRm, pickupSlots, rm } from './format';
+import { businessDate, csv, jam, nextTime, normalizePhone, orderMessage, waLink, parseRm, pickupSlots, rm } from './format';
 import { addLine, cartTotal, defaultChoices, unitPrice, validLines } from './cart';
 import { sampleItems } from './sampleMenu';
 
@@ -27,5 +27,10 @@ describe('format', () => {
   it('hari niaga bertukar 5 pagi', () => { expect(businessDate(new Date('2026-12-22T17:00:00Z'))).toBe('2026-12-22'); expect(businessDate(new Date('2026-12-22T21:00:00Z'))).toBe('2026-12-23'); });
   it('buka sampai lepas tengah malam', () => { const now = new Date('2026-12-22T14:00:00Z'); expect(nextTime('23:00', now).toISOString()).toBe('2026-12-22T15:00:00.000Z'); expect(nextTime('02:00', now).toISOString()).toBe('2026-12-22T18:00:00.000Z'); });
   it('slot pickup', () => expect(pickupSlots('2026-12-22T13:00:00Z', 15, new Date('2026-12-22T12:01:00Z'))).toEqual(['2026-12-22T12:30:00.000Z', '2026-12-22T12:45:00.000Z', '2026-12-22T13:00:00.000Z']));
+  it('mesej WhatsApp ada nombor, isi dan jumlah', () => {
+    const m = orderMessage({ number: 7, customer_name: 'Aina', total_sen: 2300, payment_method: 'cash', paid_at: null, pickup_at: null, note: '', items: [{ qty: 1, name: 'Chikroll', choices: 'Garchee, BBQ', note: '' }, { qty: 1, name: 'Chikroll', choices: '', note: 'potong & asing' }] }, 'https://x/o/1');
+    expect(m).toBe('Hai, saya Aina dah buat order *007*.\n\n1 x Chikroll (Garchee, BBQ)\n1 x Chikroll (potong & asing)\nJumlah: *RM23.00*\nBayaran: tunai masa ambil\nAmbil: secepat mungkin\n\nhttps://x/o/1');
+    const u = new URL(waLink('+60 12-345 6789', m)); expect(u.pathname).toBe('/60123456789'); expect(u.searchParams.get('text')).toBe(m);
+  });
   it('CSV tak jalankan formula', () => expect(csv([['=1+1', 'a,b']])).toBe('\ufeff\'=1+1,"a,b"'));
 });
