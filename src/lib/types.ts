@@ -8,11 +8,11 @@ export interface MenuItem {
   options: OptionGroup[]; is_active: boolean; is_sold_out: boolean; stock_left: number | null; sort: number;
 }
 export interface Stall {
-  name: string; tagline: string; phone: string; location_text: string; maps_url: string; notice: string;
+  name: string; tagline: string; phone: string; location_text: string; maps_url: string; notice: string; hours_text: string;
   close_time: string; open_until: string | null; prep_minutes: number; max_active_orders: number;
   accept_cash: boolean; accept_qr: boolean; qr_image_url: string; qr_account_name: string;
 }
-export type PublicStall = Pick<Stall, 'name' | 'tagline' | 'phone' | 'location_text' | 'maps_url' | 'notice' | 'open_until' | 'prep_minutes' | 'accept_cash' | 'accept_qr'> & { is_open: boolean };
+export type PublicStall = Pick<Stall, 'name' | 'tagline' | 'phone' | 'location_text' | 'maps_url' | 'notice' | 'hours_text' | 'open_until' | 'prep_minutes' | 'accept_cash' | 'accept_qr'> & { is_open: boolean };
 export interface Storefront { stall: PublicStall; categories: Category[]; items: MenuItem[] }
 export interface OrderLine { name: string; choices: string; note: string; qty: number; line_total_sen: number }
 interface OrderBase {
@@ -51,6 +51,8 @@ export interface Api {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, name: string): Promise<{ needsConfirm: boolean }>;
   signOut(): Promise<void>;
+  requestReset(email: string): Promise<void>;
+  changePassword(password: string): Promise<void>;
   orders(): Promise<StaffOrder[]>;
   setStatus(id: string, status: OrderStatus, reason?: string): Promise<void>;
   setPaid(id: string, method: PayMethod | null): Promise<void>;

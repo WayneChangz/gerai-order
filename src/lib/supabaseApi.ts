@@ -11,6 +11,9 @@ export function cleanError(msg: string) {
   if (/email not confirmed/i.test(msg)) return 'Sahkan emel dulu. Semak peti masuk.';
   if (/password should be/i.test(msg)) return 'Kata laluan mesti sekurang-kurangnya 6 aksara.';
   if (/staff_invites_open/i.test(msg)) return 'Emel ini dah dijemput.';
+  if (/should be different/i.test(msg)) return 'Kata laluan baru mesti lain dari yang lama.';
+  if (/rate limit|only request this after/i.test(msg)) return 'Terlalu banyak cubaan. Tunggu sekejap dan cuba lagi.';
+  if (/not authorized/i.test(msg)) return 'Emel tak dapat dihantar ke alamat ini lagi. Hubungi pemilik.';
   return msg;
 }
 
@@ -53,6 +56,8 @@ export function supabaseApi(url: string, anon: string): Api {
       if (data.user && !data.session && data.user.identities?.length === 0) throw new Error(cleanError('already registered'));
       return { needsConfirm: !data.session };
     },
+    async requestReset(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/gerai/kata-laluan' }); if (error) throw new Error(cleanError(error.message)); },
+    async changePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw new Error(cleanError(error.message)); },
     async signOut() { await sb.auth.signOut(); },
     orders: () => must<StaffOrder[]>(sb.from('orders').select('*, order_items(name,choices,note,qty,line_total_sen,sort)')
       .or(`status.in.(new,cooking,ready),business_date.eq.${businessDate()}`).order('created_at').order('sort', { referencedTable: 'order_items' }).limit(1000)),

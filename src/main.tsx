@@ -47,6 +47,7 @@ function App() {
           <Route path="/o/:token" element={<OrderPage />} />
           <Route path="/papan" element={<Board />} />
           <Route path="/gerai/*" element={<Gerai />} />
+          <Route path="/admin/*" element={<Navigate to="/gerai" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

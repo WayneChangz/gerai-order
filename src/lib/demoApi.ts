@@ -8,7 +8,7 @@ import { sampleCategories, sampleItems } from './sampleMenu';
 
 interface DemoOrder extends StaffOrder { business_date: string; client_ref: string; lines: { item_id: string; qty: number }[] }
 interface State { v: number; stall: Stall; categories: Category[]; items: MenuItem[]; orders: DemoOrder[]; staff: Staff[]; invites: Invite[]; signedIn: boolean; day: string }
-const KEY = 'gerai-demo', V = 2;
+const KEY = 'gerai-demo', V = 3;
 const id = () => crypto.randomUUID();
 const ago = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
 
@@ -17,7 +17,7 @@ function seed(): State {
   const s: State = {
     v: V, day: businessDate(), signedIn: true, items, categories: sampleCategories, orders: [], invites: [],
     staff: [{ id: 'demo-owner', full_name: 'Pemilik gerai', email: 'pemilik@contoh.my', role: 'owner', is_active: true }],
-    stall: { name: 'Dim Chikroll', tagline: 'Sekali gigit, memang nak lagi!', phone: '', location_text: '', maps_url: '', notice: '', close_time: '23:00',
+    stall: { name: 'Dim Chikroll', tagline: 'Sekali gigit, memang nak lagi!', phone: '', location_text: '', maps_url: '', notice: '', hours_text: '', close_time: '23:00',
       open_until: new Date(Date.now() + 5 * 3600e3).toISOString(), prep_minutes: 15, max_active_orders: 40, accept_cash: true, accept_qr: true, qr_image_url: 'demo:qr', qr_account_name: 'DIM CHIKROLL' },
   };
   const m = items[0], [sos, sea] = m.options.map((g) => g.choices.map((c) => c.id));
@@ -104,6 +104,8 @@ export function demoApi(): Api & { reset(): void } {
     async me() { return s.signedIn ? { email: s.staff[0].email, staff: s.staff[0] } : null; },
     async signIn() { s.signedIn = true; done(); },
     async signUp() { s.signedIn = true; done(); return { needsConfirm: false }; },
+    async requestReset() { /* tiada emel dalam demo */ },
+    async changePassword() { /* tiada kata laluan dalam demo */ },
     async signOut() { s.signedIn = false; done(); },
     async orders() { return clone(s.orders.filter((o) => o.business_date === businessDate() || ['new', 'cooking', 'ready'].includes(o.status))); },
     async setStatus(i, st, reason = '') {

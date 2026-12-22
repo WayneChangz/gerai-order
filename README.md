@@ -29,8 +29,8 @@ Projek Supabase dikongsi dengan app lain. App ini guna schema `gerai` dan bucket
        insert into gerai.staff_invites (email, full_name, role) values ('emel-pemilik', 'Nama', 'owner');
 
 3. Project Settings > API > Exposed schemas: **tambah** `gerai`, jangan buang yang sedia ada.
-4. Import repo ke Vercel. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Jangan sekali-kali guna kunci `service_role`.
-5. Authentication: **tambah** alamat laman ke Redirect URLs, dan biarkan Confirm email hidup, sebab jemputan bergantung pada emel yang sah. Kemudian pemilik daftar di `/gerai`.
+4. Hosting: Cloudflare Pages (pelan percuma). Sambung repo, build command `npm run build`, output `dist`. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` sebagai environment variables. Laluan seperti `/gerai` berfungsi sendiri kerana tiada `404.html`. Jangan sekali-kali guna kunci `service_role`.
+5. Authentication: **tambah** `https://alamat-laman/**` ke Redirect URLs, dan biarkan Confirm email hidup, sebab jemputan bergantung pada emel yang sah. Kemudian pemilik daftar di `/gerai` (atau `/admin`).
 6. Di `/gerai/tetapan`: nama gerai, WhatsApp, lokasi, QR DuitNow. Di `/gerai/menu`: semak menu dan harga.
 7. Cetak poster QR, kemudian tekan suis untuk buka gerai.
 

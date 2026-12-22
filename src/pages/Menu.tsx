@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Clock, MapPin, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { MenuItem, PayMethod, Storefront } from '@/lib/types';
 import { addLine, cartTotal, choiceNames, dealDiscount, defaultChoices, inCart, unitPrice, validLines, type CartLine } from '@/lib/cart';
@@ -74,6 +74,7 @@ export default function Menu({ counter = false }: { counter?: boolean }) {
           <div className="sticky top-4 max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl border-[1.5px] border-garis p-5"><h2 className="sign mb-4 text-3xl">Order anda</h2>{checkout}</div>
         </aside>
       </div>
+      {!counter && <footer className="mx-auto mt-12 max-w-[1240px] border-t border-garis px-4 py-4 text-sm text-pudar lg:px-6"><Link className="inline-flex min-h-11 items-center underline" to="/gerai">Log masuk pemilik dan staf</Link></footer>}
       {count > 0 && <div className="fixed inset-x-0 bottom-0 z-20 border-t border-garis bg-white p-3 lg:hidden">
         <button className="btn btn-utama min-h-14 w-full justify-between text-lg" onClick={() => setOpen(true)}><span className="flex items-center gap-2"><ShoppingBag size={22} />Lihat order ({count})</span><span>{rm(total)}</span></button>
       </div>}
@@ -94,6 +95,7 @@ function Header({ data: { stall } }: { data: Storefront }) {
             <p className="laung mt-5 max-w-[16ch] text-[clamp(2.4rem,11vw,4.2rem)] text-jingga md:text-[clamp(2.4rem,5vw,4.2rem)]">{stall.tagline}</p>
             <div className="mt-4 flex flex-col gap-2 font-semibold">
               <span className="flex items-center gap-2"><Clock size={19} className="shrink-0" />{stall.is_open ? `Buka sampai ${jam(stall.open_until!)}, siap dalam ${stall.prep_minutes} minit` : 'Tutup sekarang'}</span>
+              {stall.hours_text && <span className="flex items-center gap-2"><CalendarDays size={19} className="shrink-0" />{stall.hours_text}</span>}
               {stall.location_text && <span className="flex items-center gap-2"><MapPin size={19} className="shrink-0" />{stall.maps_url ? <a className="underline" href={stall.maps_url} target="_blank" rel="noreferrer">{stall.location_text}</a> : stall.location_text}</span>}
             </div>
           </div>
