@@ -1,10 +1,15 @@
 -- Order gerai: menu, order online, nombor order harian. Semua duit disimpan dalam sen (integer).
 
-create type public.staff_role as enum ('owner', 'staff');
-create type public.order_status as enum ('new', 'cooking', 'ready', 'collected', 'cancelled');
-create type public.pay_method as enum ('cash', 'qr');
+-- Satu projek Supabase dikongsi beberapa app. Semua milik app ini duduk dalam schema gerai;
+-- jangan cipta apa-apa dalam public, dan jangan pasang trigger pada auth.users.
+create schema gerai;
+grant usage on schema gerai to anon, authenticated, service_role;
 
-create table public.stall (
+create type gerai.staff_role as enum ('owner', 'staff');
+create type gerai.order_status as enum ('new', 'cooking', 'ready', 'collected', 'cancelled');
+create type gerai.pay_method as enum ('cash', 'qr');
+
+create table gerai.stall (
   id int primary key default 1 check (id = 1),
   name text not null default 'Gerai Contoh' check (length(trim(name)) between 1 and 60),
   tagline text not null default '' check (length(tagline) <= 120),
@@ -25,34 +30,34 @@ create table public.stall (
   check (not accept_qr or qr_image_url <> '')
 );
 
-create table public.staff (
+create table gerai.staff (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null,
-  role public.staff_role not null default 'staff',
+  role gerai.staff_role not null default 'staff',
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
 
-create table public.staff_invites (
+create table gerai.staff_invites (
   id uuid primary key default gen_random_uuid(),
   email text not null,
   full_name text not null,
-  role public.staff_role not null default 'staff',
+  role gerai.staff_role not null default 'staff',
   accepted_at timestamptz,
   created_at timestamptz not null default now()
 );
-create unique index staff_invites_open on public.staff_invites (lower(email)) where accepted_at is null;
+create unique index staff_invites_open on gerai.staff_invites (lower(email)) where accepted_at is null;
 
-create table public.categories (
+create table gerai.categories (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) between 1 and 40),
   sort int not null default 0
 );
 
-create table public.menu_items (
+create table gerai.menu_items (
   id uuid primary key default gen_random_uuid(),
-  category_id uuid references public.categories(id) on delete set null,
+  category_id uuid references gerai.categories(id) on delete set null,
   name text not null check (length(trim(name)) between 1 and 80),
   description text not null default '' check (length(description) <= 240),
   price_sen int not null check (price_sen between 0 and 1000000),
@@ -70,20 +75,20 @@ create table public.menu_items (
   check ((deal_qty is null) = (deal_price_sen is null)),
   check (deal_qty is null or deal_price_sen <= deal_qty * price_sen)
 );
-create index menu_items_category on public.menu_items (category_id, sort);
+create index menu_items_category on gerai.menu_items (category_id, sort);
 
-create table public.order_counters (
+create table gerai.order_counters (
   business_date date primary key,
   last_number int not null default 0
 );
 
-create table public.orders (
+create table gerai.orders (
   id uuid primary key default gen_random_uuid(),
   token uuid not null unique default gen_random_uuid(),   -- pautan rahsia pelanggan
   client_ref uuid not null unique,                        -- elak order dua kali kalau tekan dua kali
   business_date date not null,
   number int not null,
-  status public.order_status not null default 'new',
+  status gerai.order_status not null default 'new',
   source text not null default 'online' check (source in ('online', 'kaunter')),
   customer_name text not null default '',
   customer_phone text not null default '',
@@ -91,10 +96,10 @@ create table public.orders (
   pickup_at timestamptz,                                  -- null = secepat mungkin
   total_sen int not null check (total_sen >= 0),
   discount_sen int not null default 0 check (discount_sen >= 0),   -- jimat dari harga set, dah ditolak dalam total_sen
-  payment_method public.pay_method not null,
+  payment_method gerai.pay_method not null,
   payment_claimed_at timestamptz,
   paid_at timestamptz,
-  paid_by uuid references public.staff(id) on delete set null,
+  paid_by uuid references gerai.staff(id) on delete set null,
   refunded_at timestamptz,
   cancel_reason text not null default '',
   created_at timestamptz not null default now(),
@@ -105,13 +110,13 @@ create table public.orders (
   updated_at timestamptz not null default now(),
   unique (business_date, number)
 );
-create index orders_active on public.orders (status) where status in ('new', 'cooking', 'ready');
-create index orders_phone on public.orders (customer_phone) where status in ('new', 'cooking', 'ready');
+create index orders_active on gerai.orders (status) where status in ('new', 'cooking', 'ready');
+create index orders_phone on gerai.orders (customer_phone) where status in ('new', 'cooking', 'ready');
 
-create table public.order_items (
+create table gerai.order_items (
   id uuid primary key default gen_random_uuid(),
-  order_id uuid not null references public.orders(id) on delete cascade,
-  menu_item_id uuid references public.menu_items(id) on delete set null,
+  order_id uuid not null references gerai.orders(id) on delete cascade,
+  menu_item_id uuid references gerai.menu_items(id) on delete set null,
   name text not null,
   choices text not null default '',
   note text not null default '',
@@ -121,11 +126,11 @@ create table public.order_items (
   deal_discount_sen int not null default 0,      -- jimat set bagi makanan ini, direkod pada baris pertamanya
   sort int not null default 0
 );
-create index order_items_order on public.order_items (order_id);
-create index order_items_menu on public.order_items (menu_item_id);
+create index order_items_order on gerai.order_items (order_id);
+create index order_items_menu on gerai.order_items (menu_item_id);
 
-create or replace function public.touch_updated_at() returns trigger
-language plpgsql set search_path = public as $$ begin new.updated_at := now(); return new; end $$;
-create trigger stall_touch before update on public.stall for each row execute function public.touch_updated_at();
-create trigger menu_touch before update on public.menu_items for each row execute function public.touch_updated_at();
-create trigger orders_touch before update on public.orders for each row execute function public.touch_updated_at();
+create or replace function gerai.touch_updated_at() returns trigger
+language plpgsql set search_path = gerai, pg_temp as $$ begin new.updated_at := now(); return new; end $$;
+create trigger stall_touch before update on gerai.stall for each row execute function gerai.touch_updated_at();
+create trigger menu_touch before update on gerai.menu_items for each row execute function gerai.touch_updated_at();
+create trigger orders_touch before update on gerai.orders for each row execute function gerai.touch_updated_at();

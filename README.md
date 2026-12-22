@@ -21,11 +21,16 @@ Tanpa `VITE_SUPABASE_URL`, app jalan dalam **mod demo**: data rekaan, disimpan d
 
 ## Naikkan untuk kegunaan sebenar
 
-1. Buat projek di supabase.com (region Singapore paling dekat).
-2. Jalankan fail dalam `supabase/migrations/` ikut turutan, guna SQL Editor atau `supabase db push`.
-3. **Terus daftar akaun pemilik** di `/gerai` sebaik laman naik. Akaun pertama yang daftar jadi pemilik.
+Projek Supabase dikongsi dengan app lain. App ini guna schema `gerai` dan bucket `gerai-gambar` sahaja.
+
+1. Jalankan fail dalam `supabase/migrations/` ikut turutan dalam SQL Editor. **Jangan guna `supabase db push`**: sejarah migrasi dikongsi satu projek dan akan bercanggah dengan app lain.
+2. Jemput pemilik pertama dalam SQL Editor:
+
+       insert into gerai.staff_invites (email, full_name, role) values ('emel-pemilik', 'Nama', 'owner');
+
+3. Project Settings > API > Exposed schemas: **tambah** `gerai`, jangan buang yang sedia ada.
 4. Import repo ke Vercel. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Jangan sekali-kali guna kunci `service_role`.
-5. Dalam Supabase > Authentication > URL Configuration, isi alamat laman Vercel.
+5. Authentication: **tambah** alamat laman ke Redirect URLs, dan biarkan Confirm email hidup, sebab jemputan bergantung pada emel yang sah. Kemudian pemilik daftar di `/gerai`.
 6. Di `/gerai/tetapan`: nama gerai, WhatsApp, lokasi, QR DuitNow. Di `/gerai/menu`: semak menu dan harga.
 7. Cetak poster QR, kemudian tekan suis untuk buka gerai.
 
@@ -33,6 +38,7 @@ Tanpa `VITE_SUPABASE_URL`, app jalan dalam **mod demo**: data rekaan, disimpan d
 
 - Harga, pilihan, stok dan jumlah dikira dalam database (`place_order`), bukan dalam telefon pelanggan.
 - Harga set: 1 RM12, 2 RM23. Setiap dua unit dapat harga set walaupun perisa berlainan (3 = RM35, 4 = RM46). Ubah di Menu.
+- Akaun log masuk dikongsi antara app, tapi akses tidak. Akaun app lain tak nampak apa-apa di sini sehingga dijemput.
 - Pelanggan tak boleh baca mana-mana jadual. Setiap order ada pautan rahsia sendiri.
 - Nombor order mula dari 001 setiap hari. Hari bertukar pukul 5 pagi.
 - Order berhenti sendiri pada waktu tutup yang dipilih masa buka gerai.

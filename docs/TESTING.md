@@ -4,7 +4,7 @@ Kali terakhir dijalankan: 22 Disember 2026.
 
 | Ujian | Keputusan |
 |---|---|
-| Database: harga, stok, had, status, RLS, laporan (`supabase/tests/10_functional.sql`) | 53 / 53 lulus |
+| Database: harga, stok, had, status, RLS, laporan (`supabase/tests/10_functional.sql`) | 58 / 58 lulus |
 | Harga Dim Chikroll: 1, 2, 3, 4 dan 5 unit, perisa campur (`04_chikroll.sql`) | 7 / 7 lulus |
 | 20 pelanggan rebut 5 karipap terakhir serentak (`20_concurrency.sh`) | lulus: tepat 5 order, nombor berturut, stok 0 |
 | Unit: troli, RM, telefon, masa (`npm test`) | 11 / 11 lulus |

@@ -7,7 +7,7 @@ export function cleanError(msg: string) {
   if (/JWT expired/i.test(msg)) return 'Sesi dah tamat. Log masuk semula.';
   if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Tiada sambungan internet. Semak talian dan cuba lagi.';
   if (/invalid login credentials/i.test(msg)) return 'Emel atau kata laluan salah.';
-  if (/already registered/i.test(msg)) return 'Emel ini dah ada akaun. Log masuk sahaja.';
+  if (/already registered/i.test(msg)) return 'Emel ini dah ada akaun, mungkin dari app lain. Log masuk guna kata laluan yang sama.';
   if (/email not confirmed/i.test(msg)) return 'Sahkan emel dulu. Semak peti masuk.';
   if (/password should be/i.test(msg)) return 'Kata laluan mesti sekurang-kurangnya 6 aksara.';
   if (/staff_invites_open/i.test(msg)) return 'Emel ini dah dijemput.';
@@ -16,7 +16,7 @@ export function cleanError(msg: string) {
 
 export function supabaseApi(url: string, anon: string): Api {
   // Hanya kunci anon dipakai di sini. RLS dan fungsi server yang jaga kebenaran.
-  const sb = createClient(url, anon, { auth: { storageKey: 'gerai-auth' } });
+  const sb = createClient(url, anon, { auth: { storageKey: 'gerai-auth' }, db: { schema: 'gerai' } });
   const must = async <T>(q: PromiseLike<{ data: unknown; error: PostgrestError | null }>): Promise<T> => {
     const { data, error } = await q;
     if (error) throw new Error(cleanError(error.message));
@@ -40,13 +40,17 @@ export function supabaseApi(url: string, anon: string): Api {
       const { data } = await sb.auth.getSession();
       const u = data.session?.user;
       if (!u) return null;
-      const s = await must<Staff | null>(sb.from('staff').select('id,full_name,email,role,is_active').eq('id', u.id).maybeSingle());
+      const mine = () => must<Staff | null>(sb.from('staff').select('id,full_name,email,role,is_active').eq('id', u.id).maybeSingle());
+      let s = await mine();
+      if (!s) { await rpc('join'); s = await mine(); }
       return { email: u.email ?? '', staff: s?.is_active ? s : null };
     },
     async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error(cleanError(error.message)); },
     async signUp(email, password, name) {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: location.origin + '/gerai' } });
       if (error) throw new Error(cleanError(error.message));
+      // Supabase sorok emel yang dah berdaftar (mungkin dari app lain) dengan pulangkan pengguna tanpa identiti.
+      if (data.user && !data.session && data.user.identities?.length === 0) throw new Error(cleanError('already registered'));
       return { needsConfirm: !data.session };
     },
     async signOut() { await sb.auth.signOut(); },
@@ -71,9 +75,9 @@ export function supabaseApi(url: string, anon: string): Api {
     async uploadImage(blob) {
       const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
       const path = `${crypto.randomUUID()}.${ext}`;
-      const { error } = await sb.storage.from('gambar').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+      const { error } = await sb.storage.from('gerai-gambar').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
       if (error) throw new Error(cleanError(error.message));
-      return sb.storage.from('gambar').getPublicUrl(path).data.publicUrl;
+      return sb.storage.from('gerai-gambar').getPublicUrl(path).data.publicUrl;
     },
     report: (from, to) => rpc<Report>('sales_report', { p_from: from, p_to: to }),
     async team() {
@@ -86,7 +90,7 @@ export function supabaseApi(url: string, anon: string): Api {
     deleteInvite: (id) => wrote(sb.from('staff_invites').delete().eq('id', id).select('id')),
     setStaffActive: (id, is_active) => wrote(sb.from('staff').update({ is_active }).eq('id', id).select('id')),
     onChange(cb) {
-      const ch = sb.channel('orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, cb).subscribe();
+      const ch = sb.channel('orders').on('postgres_changes', { event: '*', schema: 'gerai', table: 'orders' }, cb).subscribe();
       return () => { void sb.removeChannel(ch); };
     },
   };

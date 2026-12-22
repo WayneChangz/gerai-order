@@ -1,14 +1,14 @@
 -- Menu rekaan pelbagai jenis, untuk ujian sahaja. Menggantikan menu Dim Chikroll dalam database ujian.
-delete from public.menu_items; delete from public.categories;
-update public.stall set name = 'Gerai Contoh';
+delete from gerai.menu_items; delete from gerai.categories;
+update gerai.stall set name = 'Gerai Contoh';
 
-insert into public.categories (id, name, sort) values
+insert into gerai.categories (id, name, sort) values
   ('00000000-0000-4000-8000-000000000001', 'Nasi & mi', 1),
   ('00000000-0000-4000-8000-000000000002', 'Burger & sate', 2),
   ('00000000-0000-4000-8000-000000000003', 'Kuih & goreng', 3),
   ('00000000-0000-4000-8000-000000000004', 'Air', 4);
 
-insert into public.menu_items (category_id, name, description, price_sen, image, options, sort) values
+insert into gerai.menu_items (category_id, name, description, price_sen, image, options, sort) values
   ('00000000-0000-4000-8000-000000000001', 'Nasi lemak ayam', 'Ayam goreng, sambal, telur, timun, kacang dan ikan bilis', 850, 'art:nasi-lemak',
    '[{"id":"sambal","name":"Sambal","type":"one","choices":[{"id":"s-biasa","name":"Sambal biasa","price_sen":0},{"id":"s-lebih","name":"Sambal lebih","price_sen":50},{"id":"s-asing","name":"Sambal asing","price_sen":0}]},{"id":"tambah","name":"Tambah","type":"many","choices":[{"id":"t-telur","name":"Telur mata","price_sen":150},{"id":"t-ayam","name":"Ayam seketul lagi","price_sen":450}]}]', 1),
   ('00000000-0000-4000-8000-000000000001', 'Mi goreng mamak', 'Mi kuning, tauhu, taugeh dan telur', 700, 'art:mi-goreng',

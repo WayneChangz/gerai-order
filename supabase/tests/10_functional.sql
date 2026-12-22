@@ -1,5 +1,6 @@
 -- Ujian fungsi. Keluar PASS/FAIL bagi setiap kes. Guna pangkalan data baru (run_local.sh).
 \set QUIET on
+set search_path = gerai, public;
 \pset format unaligned
 \pset tuples_only on
 create function pg_temp.ok(label text, cond boolean) returns text language sql as $$ select case when cond then 'PASS ' else 'FAIL ' end || label $$;
@@ -8,23 +9,40 @@ begin execute q; return 'FAIL ' || label || ' (tiada ralat)';
 exception when others then return case when sqlerrm ~* want then 'PASS ' else 'FAIL ' end || label || ' [' || sqlerrm || ']'; end $$;
 create function pg_temp.login(e text) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', coalesce((select id::text from auth.users where email = e), ''), false); end $$;
-create function pg_temp.item(n text) returns text language sql security definer as $$ select id::text from public.menu_items where name like n || '%' $$;
-create function pg_temp.oid(n int) returns uuid language sql security definer as $$ select id from public.orders where number = n $$;
+create function pg_temp.item(n text) returns text language sql security definer as $$ select id::text from gerai.menu_items where name like n || '%' $$;
+create function pg_temp.oid(n int) returns uuid language sql security definer as $$ select id from gerai.orders where number = n $$;
 create function pg_temp.ord(items text, ph text default '012-3456789', extra text default '{}') returns jsonb language sql as $$
   select jsonb_build_object('client_ref', gen_random_uuid(), 'name', 'Aina', 'phone', ph, 'payment_method', 'cash', 'items', items::jsonb) || extra::jsonb $$;
-create function pg_temp.bd() returns date language sql security definer as $$ select public.business_date() $$;
+create function pg_temp.bd() returns date language sql security definer as $$ select gerai.business_date() $$;
 create temp table t (k text primary key, v jsonb); grant all on t to public;
 
-insert into auth.users(email, raw_user_meta_data) values ('owner@x.my', '{"full_name":"Pemilik"}');
 \o
-select pg_temp.ok('akaun pertama jadi pemilik', (select role from staff) = 'owner');
+select pg_temp.ok('tiada apa-apa dicipta dalam public', not exists (select 1 from pg_class where relnamespace = 'public'::regnamespace) and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace));
+select pg_temp.ok('tiada trigger pada auth.users', not exists (select 1 from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal));
+create function pg_temp.masuk(e text) returns void language plpgsql as $$
+begin perform pg_temp.login(e); set local role authenticated; perform gerai.join(); reset role; end $$;
 insert into auth.users(email) values ('orang@luar.my');
+\o /dev/null
+select pg_temp.masuk('orang@luar.my');
 \o
-select pg_temp.ok('akaun tanpa jemputan tak dapat akses', (select count(*) from staff) = 1);
-insert into staff_invites(email, full_name) values ('Staf@x.my', 'Staf');
-insert into auth.users(email) values ('staf@x.my');
+select pg_temp.ok('akaun app lain tak jadi pemilik, walaupun yang pertama', (select count(*) from staff) = 0);
+insert into staff_invites(email, full_name, role) values ('Owner@x.my', 'Pemilik', 'owner'), ('Staf@x.my', 'Staf', 'staff'), ('belum@x.my', 'Belum', 'staff');
+insert into auth.users(email, email_confirmed_at) values ('owner@x.my', now()), ('staf@x.my', now()), ('belum@x.my', null);
 \o
+select pg_temp.ok('daftar sahaja belum beri akses', (select count(*) from staff) = 0);
+\o /dev/null
+select pg_temp.masuk('owner@x.my'); 
+\o /dev/null
+select pg_temp.masuk('staf@x.my'); 
+\o /dev/null
+select pg_temp.masuk('staf@x.my'); 
+\o /dev/null
+select pg_temp.masuk('belum@x.my');
+\o
+select pg_temp.ok('pemilik dijemput dapat akses pemilik', (select role from staff where email = 'owner@x.my') = 'owner');
 select pg_temp.ok('staf dijemput dapat akses staf', (select role from staff where email = 'staf@x.my') = 'staff');
+select pg_temp.ok('emel belum disahkan tak dapat akses', (select count(*) from staff) = 2);
+select pg_temp.login(null);
 
 set role anon;
 \o
@@ -34,6 +52,7 @@ select pg_temp.fails('pelanggan tak boleh baca order terus', 'select * from orde
 \o
 select pg_temp.fails('pelanggan tak boleh baca menu_items terus', 'select * from menu_items', 'permission denied');
 \o
+select pg_temp.fails('pelanggan tak boleh panggil join', 'select gerai.join()', 'permission denied');
 select pg_temp.fails('pelanggan tak boleh ubah status', format('select set_order_status(%L, ''ready'')', gen_random_uuid()), 'permission denied');
 \o
 select pg_temp.fails('order ditolak bila gerai tutup', format('select place_order(%L)', pg_temp.ord('[{"item_id":"' || pg_temp.item('Karipap') || '","qty":1}]')), 'tutup');

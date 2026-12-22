@@ -19,7 +19,7 @@ export default function Gerai() {
   if (me.data === undefined) return <Status q={me} />;
   const out = () => api.signOut().then(() => qc.invalidateQueries());
   if (!me.data) return <Login />;
-  if (!me.data.staff) return <div className="mx-auto max-w-md p-8"><h1 className="sign text-4xl">Akaun belum ada akses</h1><p className="my-4">Akaun {me.data.email} belum dijemput ke gerai ini. Minta pemilik jemput emel ini dalam Tetapan, kemudian daftar semula.</p><button className="btn btn-biru" onClick={out}>Log keluar</button></div>;
+  if (!me.data.staff) return <div className="mx-auto max-w-md p-8"><h1 className="sign text-4xl">Akaun belum ada akses</h1><p className="my-4">Akaun {me.data.email} belum dijemput ke gerai ini. Minta pemilik jemput emel ini dalam Tetapan, kemudian log masuk semula.</p><button className="btn btn-biru" onClick={out}>Log keluar</button></div>;
   const owner = me.data.staff.role === 'owner';
   const tabs = [['', 'Order', ClipboardList], ['kaunter', 'Kaunter', Plus], ['menu', 'Menu', UtensilsCrossed], ...(owner ? [['jualan', 'Jualan', BarChart3], ['tetapan', 'Tetapan', Cog]] : [])] as [string, string, typeof Cog][];
   return (
@@ -49,7 +49,7 @@ function Login() {
   };
   return (
     <main className="mx-auto max-w-sm px-4 py-10"><h1 className="sign mb-1 text-5xl text-biru">{reg ? 'Daftar akaun' : 'Log masuk gerai'}</h1>
-      <p className="mb-6 text-pudar">{reg ? 'Akaun pertama jadi pemilik gerai. Lepas itu, hanya emel yang dijemput boleh masuk.' : 'Untuk pemilik dan staf gerai.'}</p>
+      <p className="mb-6 text-pudar">{reg ? 'Guna emel yang dijemput oleh pemilik gerai.' : 'Untuk pemilik dan staf gerai.'}</p>
       <form onSubmit={go} className="space-y-4">
         {reg && <Field label="Nama"><input className="field" name="name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
         <Field label="Emel"><input className="field" type="email" name="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
