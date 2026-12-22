@@ -1,0 +1,124 @@
+-- Order gerai: menu, order online, nombor order harian. Semua duit disimpan dalam sen (integer).
+
+create type public.staff_role as enum ('owner', 'staff');
+create type public.order_status as enum ('new', 'cooking', 'ready', 'collected', 'cancelled');
+create type public.pay_method as enum ('cash', 'qr');
+
+create table public.stall (
+  id int primary key default 1 check (id = 1),
+  name text not null default 'Gerai Contoh' check (length(trim(name)) between 1 and 60),
+  tagline text not null default '' check (length(tagline) <= 120),
+  phone text not null default '',
+  location_text text not null default '' check (length(location_text) <= 200),
+  maps_url text not null default '' check (maps_url = '' or maps_url ~* '^https://'),
+  notice text not null default '' check (length(notice) <= 200),
+  close_time time not null default '23:00',
+  open_until timestamptz,                        -- null atau dah lepas = tutup
+  prep_minutes int not null default 15 check (prep_minutes between 1 and 180),
+  max_active_orders int not null default 40 check (max_active_orders between 1 and 500),
+  accept_cash boolean not null default true,
+  accept_qr boolean not null default false,
+  qr_image_url text not null default '',
+  qr_account_name text not null default '',
+  updated_at timestamptz not null default now(),
+  check (accept_cash or accept_qr),
+  check (not accept_qr or qr_image_url <> '')
+);
+
+create table public.staff (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null,
+  email text not null,
+  role public.staff_role not null default 'staff',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table public.staff_invites (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  full_name text not null,
+  role public.staff_role not null default 'staff',
+  accepted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index staff_invites_open on public.staff_invites (lower(email)) where accepted_at is null;
+
+create table public.categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) between 1 and 40),
+  sort int not null default 0
+);
+
+create table public.menu_items (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid references public.categories(id) on delete set null,
+  name text not null check (length(trim(name)) between 1 and 80),
+  description text not null default '' check (length(description) <= 240),
+  price_sen int not null check (price_sen between 0 and 1000000),
+  image text not null default '',                -- 'art:nasi-lemak' atau URL gambar
+  -- [{id, name, type: 'one'|'many', choices: [{id, name, price_sen}]}]
+  options jsonb not null default '[]' check (jsonb_typeof(options) = 'array'),
+  is_active boolean not null default true,       -- false = sorok terus dari menu
+  is_sold_out boolean not null default false,
+  stock_left int check (stock_left >= 0),        -- null = tak dihadkan
+  sort int not null default 0,
+  updated_at timestamptz not null default now()
+);
+create index menu_items_category on public.menu_items (category_id, sort);
+
+create table public.order_counters (
+  business_date date primary key,
+  last_number int not null default 0
+);
+
+create table public.orders (
+  id uuid primary key default gen_random_uuid(),
+  token uuid not null unique default gen_random_uuid(),   -- pautan rahsia pelanggan
+  client_ref uuid not null unique,                        -- elak order dua kali kalau tekan dua kali
+  business_date date not null,
+  number int not null,
+  status public.order_status not null default 'new',
+  source text not null default 'online' check (source in ('online', 'kaunter')),
+  customer_name text not null default '',
+  customer_phone text not null default '',
+  note text not null default '',
+  pickup_at timestamptz,                                  -- null = secepat mungkin
+  total_sen int not null check (total_sen >= 0),
+  payment_method public.pay_method not null,
+  payment_claimed_at timestamptz,
+  paid_at timestamptz,
+  paid_by uuid references public.staff(id) on delete set null,
+  refunded_at timestamptz,
+  cancel_reason text not null default '',
+  created_at timestamptz not null default now(),
+  cooking_at timestamptz,
+  ready_at timestamptz,
+  collected_at timestamptz,
+  cancelled_at timestamptz,
+  updated_at timestamptz not null default now(),
+  unique (business_date, number)
+);
+create index orders_active on public.orders (status) where status in ('new', 'cooking', 'ready');
+create index orders_phone on public.orders (customer_phone) where status in ('new', 'cooking', 'ready');
+
+create table public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  menu_item_id uuid references public.menu_items(id) on delete set null,
+  name text not null,
+  choices text not null default '',
+  note text not null default '',
+  qty int not null check (qty between 1 and 50),
+  unit_price_sen int not null check (unit_price_sen >= 0),
+  line_total_sen int not null check (line_total_sen >= 0),
+  sort int not null default 0
+);
+create index order_items_order on public.order_items (order_id);
+create index order_items_menu on public.order_items (menu_item_id);
+
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql set search_path = public as $$ begin new.updated_at := now(); return new; end $$;
+create trigger stall_touch before update on public.stall for each row execute function public.touch_updated_at();
+create trigger menu_touch before update on public.menu_items for each row execute function public.touch_updated_at();
+create trigger orders_touch before update on public.orders for each row execute function public.touch_updated_at();

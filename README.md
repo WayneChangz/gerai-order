@@ -1,0 +1,42 @@
+# Order gerai
+
+Laman order untuk gerai makanan tepi jalan. Pelanggan order dari telefon, dapat nombor, sampai di gerai sebut nombor dan ambil.
+
+React, TypeScript, Vite dan Tailwind, dengan Supabase (Postgres, Auth, Realtime, Storage). Projek ini berasingan dari BemosFix POS.
+
+| Alamat | Untuk siapa |
+|---|---|
+| `/` | Pelanggan: menu, order, bayar |
+| `/o/<token>` | Pelanggan: nombor order dan status |
+| `/papan` | TV atau tablet: nombor yang dah siap |
+| `/gerai` | Gerai: terima order, taip nombor, terima bayaran, serah |
+| `/gerai/menu`, `/jualan`, `/tetapan`, `/poster` | Menu, laporan, tetapan, poster QR |
+
+## Cuba tanpa akaun apa-apa
+
+    npm install
+    npm run dev
+
+Tanpa `VITE_SUPABASE_URL`, app jalan dalam **mod demo**: data rekaan, disimpan dalam browser itu sahaja. `npm run build:demo` hasilkan satu fail `dist-demo/index.html`.
+
+## Naikkan untuk kegunaan sebenar
+
+1. Buat projek di supabase.com (region Singapore paling dekat).
+2. Jalankan fail dalam `supabase/migrations/` ikut turutan, guna SQL Editor atau `supabase db push`.
+3. **Terus daftar akaun pemilik** di `/gerai` sebaik laman naik. Akaun pertama yang daftar jadi pemilik.
+4. Import repo ke Vercel. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Jangan sekali-kali guna kunci `service_role`.
+5. Dalam Supabase > Authentication > URL Configuration, isi alamat laman Vercel.
+6. Di `/gerai/tetapan`: nama gerai, WhatsApp, lokasi, QR DuitNow. Di `/gerai/menu`: ganti menu contoh.
+7. Cetak poster QR, kemudian tekan suis untuk buka gerai.
+
+## Peraturan penting
+
+- Harga, pilihan, stok dan jumlah dikira dalam database (`place_order`), bukan dalam telefon pelanggan.
+- Pelanggan tak boleh baca mana-mana jadual. Setiap order ada pautan rahsia sendiri.
+- Nombor order mula dari 001 setiap hari. Hari bertukar pukul 5 pagi.
+- Order berhenti sendiri pada waktu tutup yang dipilih masa buka gerai.
+- Bayaran QR disahkan oleh gerai selepas semak app bank. App tak bersambung dengan bank.
+- Order tak boleh diserah selagi bayaran belum ditanda.
+- Had: 3 order aktif bagi satu nombor telefon, dan jumlah order serentak boleh diubah. Nombor telefon tak disahkan dengan OTP, jadi order palsu masih mungkin; gerai boleh telefon dulu sebelum masak.
+
+Keputusan ujian: [docs/TESTING.md](docs/TESTING.md)

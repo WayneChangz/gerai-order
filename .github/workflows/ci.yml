@@ -1,0 +1,28 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: postgres }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          createdb gerai_test
+          for f in supabase/tests/00_supabase_shim.sql supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d gerai_test -f "$f"; done
+          psql -d gerai_test -f supabase/tests/10_functional.sql > out.txt 2>&1; cat out.txt
+          ! grep -Eq 'FAIL|ERROR' out.txt

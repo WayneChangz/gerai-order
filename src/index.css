@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-sign: 'Passion One', 'Arial Narrow', sans-serif;
+  --color-kuning: #ffc71f;
+  --color-cili: #c8161d;
+  --color-cili-tua: #9d0f15;
+  --color-kanvas: #123c8c;
+  --color-kanvas-tua: #0c2a64;
+  --color-daun: #0b7a41;
+  --color-dakwat: #171b3a;
+  --color-pudar: #5a5f7d;
+  --color-garis: #dcdfec;
+  --color-lantai: #f3f5fb;
+}
+@layer base {
+  :root { color-scheme: light; }
+  body { margin: 0; background: #fff; color: var(--color-dakwat); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+  button, a, label, summary { touch-action: manipulation; }
+  button, select, label:has(input) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-kanvas); outline-offset: 2px; }
+  dialog { color: inherit; }
+}
+@utility sign { font-family: var(--font-sign); font-weight: 700; line-height: 0.95; letter-spacing: 0.002em; }
+@utility field { width: 100%; min-height: 46px; border: 1.5px solid #b9bed4; border-radius: 10px; background: #fff; padding: 9px 12px; font-size: 16px; }
+@utility btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; border-radius: 10px; font-weight: 700; text-align: center; &:disabled { opacity: 0.5; } }
+@utility btn-cili { background: var(--color-cili); color: #fff; &:hover:not(:disabled) { background: var(--color-cili-tua); } }
+@utility btn-biru { background: var(--color-kanvas); color: #fff; &:hover:not(:disabled) { background: var(--color-kanvas-tua); } }
+@utility btn-hijau { background: var(--color-daun); color: #fff; &:hover:not(:disabled) { filter: brightness(0.9); } }
+@utility btn-kosong { border: 1.5px solid #b9bed4; background: #fff; &:hover:not(:disabled) { border-color: var(--color-dakwat); } }
+@utility scroll-x { overflow-x: auto; scrollbar-width: none; }
+
+/* Kanopi gerai: jalur merah putih dengan hujung melengkung */
+.kanopi { height: 22px; background: radial-gradient(circle at 20px 0, var(--color-cili) 20px, transparent 20.5px) 0 0 / 80px 22px repeat-x, radial-gradient(circle at 60px 0, #fff 20px, transparent 20.5px) 0 0 / 80px 22px repeat-x; }
+
+/* Tag nombor plastik */
+.tag { position: relative; background: var(--color-cili); color: #fff; border-radius: 28px; padding: 46px 28px 22px; text-align: center; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px var(--color-cili); }
+.tag::before { content: ''; position: absolute; top: 20px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--tag-lubang, #ffc71f); }
+.tag.siap { background: var(--color-daun); box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px var(--color-daun); }
+
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border: 0; padding: 0; border-radius: 20px 20px 0 0; background: #fff; overflow: hidden; }
+dialog.sheet[open] { display: flex; flex-direction: column; animation: naik 0.2s ease-out; }
+dialog.sheet::backdrop { background: rgb(12 20 50 / 0.55); }
+@media (min-width: 640px) { dialog.sheet { margin: auto; border-radius: 20px; } }
+@keyframes naik { from { transform: translateY(32px); } }
+@keyframes goyang { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 45% { transform: rotate(3.5deg); } 70% { transform: rotate(-2deg); } }
+.goyang { transform-origin: 50% 20px; animation: goyang 0.9s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+.cetak { display: none; }
+@media print { body > * { display: none !important; } body > .cetak { display: block !important; } @page { margin: 4mm; } }
