@@ -1,5 +1,6 @@
+import { request, send, type WaJob } from '../../supabase/functions/gerai-wa/send';
 import { describe, expect, it } from 'vitest';
-import { businessDate, csv, jam, nextTime, normalizePhone, orderMessage, waLink, parseRm, pickupSlots, rm } from './format';
+import { businessDate, csv, jam, nextTime, normalizePhone, orderMessage, statusMessage, waLink, parseRm, pickupSlots, rm } from './format';
 import { addLine, cartTotal, defaultChoices, unitPrice, validLines } from './cart';
 import { sampleItems } from './sampleMenu';
 
@@ -32,5 +33,29 @@ describe('format', () => {
     expect(m).toBe('Hai, saya Aina dah buat order *007*.\n\n1 x Chikroll (Garchee, BBQ)\n1 x Chikroll (potong & asing)\nJumlah: *RM23.00*\nBayaran: tunai masa ambil\nAmbil: secepat mungkin\n\nhttps://x/o/1');
     const u = new URL(waLink('+60 12-345 6789', m)); expect(u.pathname).toBe('/60123456789'); expect(u.searchParams.get('text')).toBe(m);
   });
+  it('mesej gerai ikut status', () => {
+    const o = { number: 7, customer_name: 'Aina', eta_at: null as string | null, cancel_reason: 'Bahan dah habis' };
+    expect(statusMessage({ ...o, status: 'cooking' }, 'Dim', '')).toBe('Hai Aina, order *007* tengah dimasak.\n- Dim');
+    expect(statusMessage({ ...o, status: 'cooking', eta_at: new Date(Date.now() + 9.5 * 60e3).toISOString() }, 'Dim', '')).toContain('10 minit lagi');
+    expect(statusMessage({ ...o, status: 'ready' }, 'Dim', 'https://x/o/1')).toContain('dah siap'); expect(statusMessage({ ...o, status: 'cancelled' }, 'Dim', '')).toContain('dibatalkan: bahan dah habis.');
+  });
   it('CSV tak jalankan formula', () => expect(csv([['=1+1', 'a,b']])).toBe('\ufeff\'=1+1,"a,b"'));
+});
+
+describe('WhatsApp automatik', () => {
+  const j: WaJob = { id: '1', kind: 'eta', phone: '60123456789', name: 'Aina\nB', number: 7, total_sen: 2300, token: 'tok', reason: '', minutes: 10 };
+  const c = { token: 'rahsia', phoneId: '555', version: 'v99.0', lang: 'ms', site: 'https://x' };
+  it('templat dan parameter ikut jenis mesej', () => {
+    const r = request(j, c), b = JSON.parse(r.init.body);
+    expect(r.url).toBe('https://graph.facebook.com/v99.0/555/messages'); expect(b.to).toBe('60123456789'); expect(b.template.name).toBe('gerai_minit_lagi');
+    expect(b.template.components[0].parameters.map((p: { text: string }) => p.text)).toEqual(['Aina B', '007', '10']);
+    const n = (k: WaJob['kind'], m: number | null = null) => JSON.parse(request({ ...j, kind: k, minutes: m }, c).init.body).template;
+    expect(n('cooking').name).toBe('gerai_tengah_masak'); expect(n('cooking', 5).name).toBe('gerai_minit_lagi'); expect(n('ready').name).toBe('gerai_dah_siap'); expect(n('cancelled').name).toBe('gerai_order_batal');
+    expect(n('pending').components[0].parameters.at(-1).text).toBe('https://x/o/tok');
+  });
+  it('ralat direkod, tak dicampak', async () => {
+    expect(await send(j, c, async () => ({ ok: true, status: 200, json: async () => ({}) }))).toEqual({ ok: true, error: '' });
+    expect(await send(j, c, async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 132001, message: 'template' } }) }))).toEqual({ ok: false, error: '132001 template' });
+    expect((await send(j, c, async () => { throw new Error('rahsia'); })).error).toBe('tak dapat hubungi WhatsApp');
+  });
 });

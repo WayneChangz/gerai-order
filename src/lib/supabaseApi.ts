@@ -31,10 +31,14 @@ export function supabaseApi(url: string, anon: string): Api {
   };
   const rpc = <T>(fn: string, args?: object) => must<T>(sb.rpc(fn, args));
 
+  // Suruh server hantar mesej WhatsApp dalam barisan. Order tetap berjalan walaupun ini gagal.
+  let auto = false;
+  const kick = () => { if (auto) void sb.functions.invoke('gerai-wa').catch(() => {}); };
+
   return {
     demo: false,
     storefront: () => rpc<Storefront>('get_storefront'),
-    placeOrder: (o) => rpc<PublicOrder>('place_order', { p: o }),
+    async placeOrder(o) { const r = await rpc<PublicOrder>('place_order', { p: o }); auto = r.stall.wa_auto; kick(); return r; },
     getOrder: (t) => rpc<PublicOrder | null>('get_order', { p_token: t }),
     cancelOrder: (t) => rpc<PublicOrder>('cancel_my_order', { p_token: t }),
     claimPayment: (t) => rpc<PublicOrder>('claim_payment', { p_token: t }),
@@ -59,14 +63,15 @@ export function supabaseApi(url: string, anon: string): Api {
     async requestReset(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/gerai/kata-laluan' }); if (error) throw new Error(cleanError(error.message)); },
     async changePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw new Error(cleanError(error.message)); },
     async signOut() { await sb.auth.signOut(); },
-    orders: () => must<StaffOrder[]>(sb.from('orders').select('*, order_items(name,choices,note,qty,line_total_sen,sort)')
+    orders: () => must<StaffOrder[]>(sb.from('orders').select('*, order_items(name,choices,note,qty,line_total_sen,sort), wa_messages(status,created_at)')
       .or(`status.in.(new,cooking,ready),business_date.eq.${businessDate()}`).order('created_at').order('sort', { referencedTable: 'order_items' }).limit(1000)),
-    setStatus: (id, status, reason = '') => rpc('set_order_status', { p_id: id, p_status: status, p_reason: reason }),
+    async setStatus(id, status, reason = '') { await rpc('set_order_status', { p_id: id, p_status: status, p_reason: reason }); kick(); },
+    async setEta(id, m) { await rpc('set_order_eta', { p_id: id, p_minutes: m }); kick(); },
     setPaid: (id, m) => rpc('set_order_paid', { p_id: id, p_method: m }),
     markRefunded: (id) => rpc('mark_refunded', { p_id: id }),
     setOpenUntil: (u) => rpc('set_open_until', { p_until: u }),
     setItemStock: (id, so, st) => rpc('set_item_stock', { p_id: id, p_sold_out: so, p_stock: st }),
-    stall: () => must<Stall>(sb.from('stall').select('*').single()),
+    async stall() { const s = await must<Stall>(sb.from('stall').select('*').single()); auto = s.wa_auto; return s; },
     saveStall: (s) => wrote(sb.from('stall').update(s).eq('id', 1).select('id')),
     async menu() {
       const [items, categories] = await Promise.all([

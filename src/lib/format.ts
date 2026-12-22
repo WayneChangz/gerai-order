@@ -49,6 +49,21 @@ export const csv = (rows: (string | number)[][]) => '\ufeff' + rows.map((r) => r
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }).join(',')).join('\r\n');
 
+/** Minit yang tinggal; 0 kalau masa yang dijanjikan dah lepas. */
+export const minsLeft = (iso: string, now = Date.now()) => Math.max(0, Math.ceil((Date.parse(iso) - now) / 60e3));
+
+/** Mesej gerai kepada pelanggan, ikut status order. */
+export function statusMessage(o: { status: string; customer_name: string; number: number; eta_at: string | null; cancel_reason: string }, stall: string, link: string) {
+  const no = `*${orderNo(o.number)}*`, m = o.eta_at ? minsLeft(o.eta_at) : 0;
+  const text = {
+    new: `order ${no} dah kami terima dan sedang menunggu giliran.`,
+    cooking: m ? `order ${no} tengah dimasak, siap dalam lebih kurang ${m} minit lagi.` : `order ${no} tengah dimasak.`,
+    ready: `order ${no} dah siap. Boleh datang ambil, sebut nombor ini di gerai.`,
+    cancelled: `maaf, order ${no} dibatalkan${o.cancel_reason ? `: ${o.cancel_reason.toLowerCase()}` : ''}.`,
+  }[o.status] ?? `terima kasih kerana order ${no}.`;
+  return [`Hai ${o.customer_name}, ${text}`, `- ${stall}`, ...(link ? ['', `Status order: ${link}`] : [])].join('\n');
+}
+
 /** Mesej WhatsApp siap isi: nombor, makanan, jumlah, cara bayar dan pautan status. */
 export function orderMessage(o: { number: number; customer_name: string; total_sen: number; payment_method: string; paid_at: string | null; pickup_at: string | null; note: string; items: { qty: number; name: string; choices: string; note: string }[] }, link: string) {
   return [

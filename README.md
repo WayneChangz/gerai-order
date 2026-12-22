@@ -43,6 +43,7 @@ Projek Supabase dikongsi dengan app lain. App ini guna schema `gerai` dan bucket
 - Nombor order mula dari 001 setiap hari. Hari bertukar pukul 5 pagi.
 - Order berhenti sendiri pada waktu tutup yang dipilih masa buka gerai.
 - Selepas order, pelanggan nampak "Order pending" yang bertukar ikut status, dan butang WhatsApp dengan mesej siap isi. Butang keluar bila WhatsApp gerai diisi dalam Tetapan.
+- Gerai tukar status dengan satu tekan: Tengah masak, 5 / 10 / 15 / 20 minit lagi, Dah siap. Butang WhatsApp pada kad order buka mesej siap tulis kepada pelanggan. Penghantaran automatik dimatikan: [docs/WHATSAPP.md](docs/WHATSAPP.md).
 - Bayaran QR disahkan oleh gerai selepas semak app bank. App tak bersambung dengan bank.
 - Order tak boleh diserah selagi bayaran belum ditanda.
 - Had: 3 order aktif bagi satu nombor telefon, dan jumlah order serentak boleh diubah. Nombor telefon tak disahkan dengan OTP, jadi order palsu masih mungkin; gerai boleh telefon dulu sebelum masak.

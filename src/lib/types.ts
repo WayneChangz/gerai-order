@@ -10,21 +10,21 @@ export interface MenuItem {
 export interface Stall {
   name: string; tagline: string; phone: string; location_text: string; maps_url: string; notice: string; hours_text: string;
   close_time: string; open_until: string | null; prep_minutes: number; max_active_orders: number;
-  accept_cash: boolean; accept_qr: boolean; qr_image_url: string; qr_account_name: string;
+  accept_cash: boolean; accept_qr: boolean; qr_image_url: string; qr_account_name: string; wa_auto: boolean;
 }
 export type PublicStall = Pick<Stall, 'name' | 'tagline' | 'phone' | 'location_text' | 'maps_url' | 'notice' | 'hours_text' | 'open_until' | 'prep_minutes' | 'accept_cash' | 'accept_qr'> & { is_open: boolean };
 export interface Storefront { stall: PublicStall; categories: Category[]; items: MenuItem[] }
 export interface OrderLine { name: string; choices: string; note: string; qty: number; line_total_sen: number }
 interface OrderBase {
-  token: string; number: number; status: OrderStatus; customer_name: string; note: string; pickup_at: string | null; total_sen: number; discount_sen: number;
+  token: string; number: number; status: OrderStatus; customer_name: string; note: string; pickup_at: string | null; eta_at: string | null; total_sen: number; discount_sen: number;
   payment_method: PayMethod; payment_claimed_at: string | null; paid_at: string | null; refunded_at: string | null; cancel_reason: string;
   created_at: string; cooking_at: string | null; ready_at: string | null; collected_at: string | null;
 }
 export interface PublicOrder extends OrderBase {
   items: OrderLine[]; ahead: number;
-  stall: Pick<Stall, 'name' | 'phone' | 'location_text' | 'maps_url' | 'prep_minutes' | 'qr_image_url' | 'qr_account_name'>;
+  stall: Pick<Stall, 'name' | 'phone' | 'location_text' | 'maps_url' | 'prep_minutes' | 'qr_image_url' | 'qr_account_name' | 'wa_auto'>;
 }
-export interface StaffOrder extends OrderBase { id: string; source: 'online' | 'kaunter'; customer_phone: string; order_items: (OrderLine & { sort: number })[] }
+export interface StaffOrder extends OrderBase { id: string; source: 'online' | 'kaunter'; customer_phone: string; order_items: (OrderLine & { sort: number })[]; wa_messages?: { status: 'queued' | 'sending' | 'sent' | 'failed' | 'skipped'; created_at: string }[] }
 export interface OrderInput {
   client_ref: string; source: 'online' | 'kaunter'; name: string; phone: string; note: string; pickup_at: string | null; payment_method: PayMethod;
   expected_total_sen: number; items: { item_id: string; qty: number; choices: string[]; note: string }[];
@@ -55,6 +55,7 @@ export interface Api {
   changePassword(password: string): Promise<void>;
   orders(): Promise<StaffOrder[]>;
   setStatus(id: string, status: OrderStatus, reason?: string): Promise<void>;
+  setEta(id: string, minutes: number): Promise<void>;
   setPaid(id: string, method: PayMethod | null): Promise<void>;
   markRefunded(id: string): Promise<void>;
   setOpenUntil(until: string | null): Promise<void>;

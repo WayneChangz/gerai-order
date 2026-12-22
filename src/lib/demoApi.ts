@@ -8,7 +8,7 @@ import { sampleCategories, sampleItems } from './sampleMenu';
 
 interface DemoOrder extends StaffOrder { business_date: string; client_ref: string; lines: { item_id: string; qty: number }[] }
 interface State { v: number; stall: Stall; categories: Category[]; items: MenuItem[]; orders: DemoOrder[]; staff: Staff[]; invites: Invite[]; signedIn: boolean; day: string }
-const KEY = 'gerai-demo', V = 3;
+const KEY = 'gerai-demo', V = 4;
 const id = () => crypto.randomUUID();
 const ago = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
 
@@ -18,7 +18,7 @@ function seed(): State {
     v: V, day: businessDate(), signedIn: true, items, categories: sampleCategories, orders: [], invites: [],
     staff: [{ id: 'demo-owner', full_name: 'Pemilik gerai', email: 'pemilik@contoh.my', role: 'owner', is_active: true }],
     stall: { name: 'Dim Chikroll', tagline: 'Sekali gigit, memang nak lagi!', phone: '', location_text: '', maps_url: '', notice: '', hours_text: '', close_time: '23:00',
-      open_until: new Date(Date.now() + 5 * 3600e3).toISOString(), prep_minutes: 15, max_active_orders: 40, accept_cash: true, accept_qr: true, qr_image_url: 'demo:qr', qr_account_name: 'DIM CHIKROLL' },
+      open_until: new Date(Date.now() + 5 * 3600e3).toISOString(), prep_minutes: 15, max_active_orders: 40, accept_cash: true, accept_qr: true, qr_image_url: 'demo:qr', qr_account_name: 'DIM CHIKROLL', wa_auto: false },
   };
   const m = items[0], [sos, sea] = m.options.map((g) => g.choices.map((c) => c.id));
   // pick: [kuantiti, sos, seasoning]
@@ -26,7 +26,7 @@ function seed(): State {
     const lines = o.pick.map(([qty, a, b]) => { const choices = [sos[a], sea[b]]; return { qty, choices, item_id: m.id, total: unitPrice(m, choices) * qty }; });
     const late = ['ready', 'collected'].includes(o.status), discount = dealDiscount(lines, items);
     s.orders.push({ id: id(), token: id(), client_ref: id(), business_date: o.day, number: o.n, status: o.status, source: 'online', customer_name: o.name, customer_phone: '0120000000', note: o.note ?? '',
-      pickup_at: null, total_sen: lines.reduce((t, l) => t + l.total, 0) - discount, discount_sen: discount, payment_method: o.pay, payment_claimed_at: o.claimed ? o.at : null, paid_at: o.paid ? o.at : null, refunded_at: null, cancel_reason: '',
+      pickup_at: null, eta_at: null, total_sen: lines.reduce((t, l) => t + l.total, 0) - discount, discount_sen: discount, payment_method: o.pay, payment_claimed_at: o.claimed ? o.at : null, paid_at: o.paid ? o.at : null, refunded_at: null, cancel_reason: '',
       created_at: o.at, cooking_at: o.status === 'new' ? null : o.at, ready_at: late ? o.at : null, collected_at: o.status === 'collected' ? o.at : null, lines: [],
       order_items: lines.map((l, i) => ({ name: m.name, choices: choiceNames(m, l.choices), note: '', qty: l.qty, line_total_sen: l.total, sort: i })) });
   };
@@ -75,7 +75,7 @@ export function demoApi(): Api & { reset(): void } {
       const phone = normalizePhone(p.phone);
       if (p.source === 'online') {
         if (!s.stall.open_until || Date.parse(s.stall.open_until) <= Date.now()) throw new Error('Gerai dah tutup, order tak boleh dihantar');
-        if (!phone) throw new Error('Nombor telefon tak betul. Contoh: 012-345 6789');
+        if (!phone) throw new Error('Nombor WhatsApp tak betul. Contoh: 012-345 6789');
       }
       const lines = p.items.map((l) => { const m = s.items.find((i) => i.id === l.item_id && i.is_active); if (!m) throw new Error('Ada item yang dah tiada dalam menu. Semak semula order'); return { l, m }; });
       for (const { m } of lines) {
@@ -86,7 +86,7 @@ export function demoApi(): Api & { reset(): void } {
       lines.forEach(({ l, m }) => { if (m.stock_left != null) m.stock_left -= l.qty; });
       const day = businessDate();
       const o: DemoOrder = { id: id(), token: id(), client_ref: p.client_ref, business_date: day, number: 1 + Math.max(0, ...s.orders.filter((x) => x.business_date === day).map((x) => x.number)),
-        status: 'new', source: p.source, customer_name: p.name.trim(), customer_phone: phone ?? '', note: p.note.trim(), pickup_at: p.pickup_at, payment_method: p.payment_method,
+        status: 'new', source: p.source, customer_name: p.name.trim(), customer_phone: phone ?? '', note: p.note.trim(), pickup_at: p.pickup_at, eta_at: null, payment_method: p.payment_method,
         total_sen: lines.reduce((t, { l, m }) => t + unitPrice(m, l.choices) * l.qty, 0) - dealDiscount(p.items, s.items), discount_sen: dealDiscount(p.items, s.items), payment_claimed_at: null, paid_at: null, refunded_at: null, cancel_reason: '',
         created_at: new Date().toISOString(), cooking_at: null, ready_at: null, collected_at: null, lines: p.items.map((l) => ({ item_id: l.item_id, qty: l.qty })),
         order_items: lines.map(({ l, m }, i) => ({ name: m.name, choices: choiceNames(m, l.choices), note: l.note, qty: l.qty, line_total_sen: unitPrice(m, l.choices) * l.qty, sort: i })) };
@@ -113,10 +113,14 @@ export function demoApi(): Api & { reset(): void } {
       if (o.status === st) return;
       if (!FLOW[o.status].includes(st)) throw new Error(`Order #${o.number} dah berubah status. Skrin akan dikemas kini`);
       if (st === 'collected' && !o.paid_at) throw new Error(`Order #${o.number} belum dibayar`);
-      o.status = st; o.cancel_reason = reason;
+      o.status = st; o.cancel_reason = reason; if (st === 'new') { o.eta_at = null; o.cooking_at = null; }
       if (st === 'cooking') { o.cooking_at ??= now; o.ready_at = null; } else if (st === 'ready') { o.ready_at ??= now; o.collected_at = null; }
       else if (st === 'collected') o.collected_at = now; else if (st === 'cancelled') restock(o);
       done();
+    },
+    async setEta(i, m) {
+      const o = byId(i); if (!['new', 'cooking'].includes(o.status)) throw new Error(`Order #${o.number} dah berubah status. Skrin akan dikemas kini`);
+      o.status = 'cooking'; o.cooking_at ??= new Date().toISOString(); o.eta_at = new Date(Date.now() + m * 60e3).toISOString(); done();
     },
     async setPaid(i, m) { const o = byId(i); o.paid_at = m ? o.paid_at ?? new Date().toISOString() : null; if (m) o.payment_method = m; done(); },
     async markRefunded(i) { byId(i).refunded_at = new Date().toISOString(); done(); },

@@ -174,7 +174,7 @@ function Checkout({ data, cart, setCart, counter, onDone }: { data: Storefront; 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
     if (!counter && !f.name.trim()) return setErr('Isi nama untuk pickup.');
-    if (!counter && !normalizePhone(f.phone)) return setErr('Nombor telefon tak betul. Contoh: 012-345 6789');
+    if (!counter && !normalizePhone(f.phone)) return setErr('Nombor WhatsApp tak betul. Contoh: 012-345 6789');
     setBusy(true);
     try {
       const o = await api.placeOrder({ client_ref: ref, source: counter ? 'kaunter' : 'online', name: f.name, phone: f.phone, note: f.note, pickup_at: f.pickup || null, payment_method: pay, expected_total_sen: total,
@@ -197,7 +197,7 @@ function Checkout({ data, cart, setCart, counter, onDone }: { data: Storefront; 
       <div className="flex justify-between text-xl font-bold"><span>Jumlah</span><span>{rm(total)}</span></div>
       <Field label={counter ? 'Nama (kalau nak)' : 'Nama'}><input className="field" name="name" autoComplete="name" maxLength={40} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       {!counter && <>
-        <Field label="Nombor telefon" hint="Gerai hubungi nombor ini kalau ada masalah dengan order."><input className="field" name="phone" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="012-345 6789" /></Field>
+        <Field label="Nombor WhatsApp" hint="Gerai beritahu status order di nombor ini."><input className="field" name="phone" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="012-345 6789" /></Field>
         <Field label="Masa pickup"><select className="field" name="pickup" value={f.pickup} onChange={(e) => setF({ ...f, pickup: e.target.value })}><option value="">Secepat mungkin (lebih kurang {stall.prep_minutes} minit)</option>{slots.map((s) => <option key={s} value={s}>{jam(s)}</option>)}</select></Field>
         <Field label="Nota untuk gerai"><input className="field" name="note" maxLength={200} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field></>}
       <fieldset><legend className="mb-1 font-semibold">Cara bayar</legend><div className="grid gap-2">

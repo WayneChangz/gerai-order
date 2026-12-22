@@ -14,7 +14,7 @@ await Promise.all([
     await p.getByRole('button', { name: /Lihat order/ }).click(); await p.locator('dialog [name=name]').fill('Aina'); await p.locator('dialog [name=phone]').fill('012-345 6789'); await p.locator('dialog').getByText('QR DuitNow').click(); await shot(p, 'telefon-checkout');
     await p.getByRole('button', { name: /Hantar order/ }).click(); await p.getByText('008').waitFor(); await p.getByText('RM23.00').first().waitFor(); await shot(p, 'telefon-nombor', true);
     await p.getByRole('link', { name: 'Gerai', exact: true }).click(); await p.locator('[data-order="8"]').waitFor(); await shot(p, 'telefon-gerai');
-    await p.locator('[data-order="8"]').getByRole('button', { name: 'Mula masak' }).click(); await p.getByRole('tab', { name: /Dimasak/ }).click(); await p.locator('[data-order="8"]').getByRole('button', { name: 'Dah siap' }).click();
+    await p.locator('[data-order="8"]').getByRole('button', { name: '10 minit lagi' }).click(); await p.getByRole('tab', { name: /Dimasak/ }).click(); await shot(p, 'telefon-gerai-masak'); await p.locator('[data-order="8"]').getByRole('button', { name: 'Dah siap' }).click();
     await p.getByRole('link', { name: 'Pelanggan' }).click(); await p.getByRole('link', { name: /008 dah siap/ }).click(); await shot(p, 'telefon-siap'); })(),
   (async () => { const p = await mk(1280, 850); await shot(p, 'menu'); await p.getByRole('link', { name: 'Gerai', exact: true }).click(); await p.locator('[data-order="7"]').waitFor(); await shot(p, 'gerai-order');
     await p.locator('[data-order="4"]').getByRole('button', { name: /Terima/ }).click(); await shot(p, 'gerai-bayar'); await p.keyboard.press('Escape');

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Check, MapPin, MessageCircle } from 'lucide-react';
 import { api } from '@/lib/api';
-import { jam, orderMessage, orderNo, rm, waLink } from '@/lib/format';
+import { jam, minsLeft, orderMessage, orderNo, rm, waLink } from '@/lib/format';
 import { beep } from '@/lib/sound';
 import { DemoQr } from '@/components/DemoQr';
 import { Status, useAct } from '@/components/ui';
@@ -23,6 +23,7 @@ export default function OrderPage() {
 
   const ready = o.status === 'ready', dead = o.status === 'cancelled', step = ['new', 'cooking', 'ready', 'collected'].indexOf(o.status);
   const head = { new: 'Order pending', cooking: 'Makanan sedang disediakan', ready: 'Dah siap, datang ambil', collected: 'Dah diambil. Selamat menjamu selera', cancelled: 'Order dibatalkan' }[o.status];
+  const left = o.status === 'cooking' && o.eta_at ? minsLeft(o.eta_at) : null;
   const mapQ = o.stall.maps_url;
   return (
     <main className="pb-12">
@@ -33,6 +34,7 @@ export default function OrderPage() {
           </div>
           <h1 className="sign mt-6 text-4xl" role="status">{head}</h1>
           <p className="mt-2 text-lg font-semibold">{dead ? o.cancel_reason : ready ? 'Sebut nombor ini di gerai.' : o.status === 'collected' ? '' : o.status === 'new' ? `Order dah masuk dan menunggu gerai mula masak. ${o.pickup_at ? `Datang pukul ${jam(o.pickup_at)}.` : o.ahead > 0 ? `${o.ahead} order di depan anda.` : ''} Halaman ini bertukar sendiri.` :
+            left !== null ? <>{left ? `Siap dalam lebih kurang ${left} minit lagi.` : 'Sekejap lagi siap.'} Sebut nombor ini bila sampai.</> :
             o.pickup_at ? `Datang pukul ${jam(o.pickup_at)} dan sebut nombor ini.` : <>{o.ahead > 0 ? `${o.ahead} order di depan anda.` : 'Order anda yang seterusnya.'} Sebut nombor ini bila sampai.</>}</p>
         </div>
       </div>
@@ -40,6 +42,7 @@ export default function OrderPage() {
         {!dead && <ol className="grid grid-cols-4 text-center text-sm font-semibold">{['Pending', 'Dimasak', 'Siap', 'Diambil'].map((l, i) => (
           <li key={l} aria-current={i === step ? 'step' : undefined} className={i <= step ? '' : 'text-pudar'}><span className="flex items-center"><i className={`h-1 flex-1 ${i === 0 ? 'opacity-0' : ''} ${i <= step ? 'bg-daun' : 'bg-garis'}`} /><i className={`grid size-8 place-items-center rounded-full ${i <= step ? 'bg-daun text-white' : 'bg-garis'}`}>{i <= step && <Check size={18} strokeWidth={3} />}</i><i className={`h-1 flex-1 ${i === 3 ? 'opacity-0' : ''} ${i < step ? 'bg-daun' : 'bg-garis'}`} /></span><span className="mt-1 block">{l}</span></li>))}</ol>}
 
+        {o.stall.wa_auto && ['new', 'cooking'].includes(o.status) && <p className="text-center font-semibold">Status order juga dihantar ke WhatsApp anda.</p>}
         {o.stall.phone && !dead && o.status !== 'collected' && <div><a className="btn btn-hijau min-h-14 w-full text-lg" href={waLink(o.stall.phone, orderMessage(o, api.demo ? '' : location.href))} target="_blank" rel="noreferrer"><MessageCircle size={22} />Hantar order ke WhatsApp gerai</a>
           <p className="mt-2 text-center text-sm text-pudar">Order dah masuk walaupun anda tak hantar WhatsApp.</p></div>}
 

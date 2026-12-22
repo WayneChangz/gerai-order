@@ -206,3 +206,58 @@ select pg_temp.ok('pelanggan boleh lapor dah bayar, tapi bukan sahkan', (select 
 reset role;
 \o
 select pg_temp.ok('hari niaga bertukar 5 pagi', business_date('2026-12-23 01:00+08') = '2026-12-22' and business_date('2026-12-23 05:00+08') = '2026-12-23');
+
+-- WhatsApp dan minit lagi
+create function pg_temp.wa() returns text language sql security definer as $$ select coalesce(string_agg(kind || ':' || status, ' ' order by created_at, kind), '') from gerai.wa_messages $$;
+select pg_temp.ok('WhatsApp automatik mati: tiada mesej dalam barisan', pg_temp.wa() = '');
+\o /dev/null
+update stall set wa_auto = true, open_until = now() + interval '3 hours';
+update staff set is_active = true where email = 'staf@x.my';
+select pg_temp.login(null); set role anon;
+insert into t select 'w', place_order(pg_temp.ord('[{"item_id":"' || pg_temp.item('Sirap') || '","qty":1}]', '0181111111'));
+\o
+select pg_temp.ok('order baru masuk barisan', pg_temp.wa() = 'pending:queued');
+select pg_temp.fails('pelanggan tak boleh baca barisan', 'select * from wa_messages', 'permission denied');
+select pg_temp.fails('pelanggan tak boleh ambil barisan', 'select wa_claim(5)', 'permission denied');
+select pg_temp.fails('pelanggan tak boleh set minit', format('select set_order_eta(%L, 5)', pg_temp.oid((select (v->>'number')::int from t where k = 'w'))), 'permission denied');
+reset role; set role service_role;
+insert into t select 'c1', wa_claim(5);
+select pg_temp.ok('server ambil mesej dengan nombor antarabangsa', (select v#>>'{0,phone}' = '60181111111' and v#>>'{0,kind}' = 'pending' and jsonb_array_length(v) = 1 from t where k = 'c1'));
+select pg_temp.ok('mesej sama tak diambil dua kali', wa_claim(5) = '[]');
+\o /dev/null
+select wa_done((select (v#>>'{0,id}')::uuid from t where k = 'c1'), true);
+reset role;
+\o
+select pg_temp.ok('ditanda dihantar', pg_temp.wa() = 'pending:sent');
+\o /dev/null
+select pg_temp.login('staf@x.my'); set role authenticated;
+select set_order_eta(pg_temp.oid((select (v->>'number')::int from t where k = 'w')), 10);
+\o
+select pg_temp.fails('minit mesti munasabah', format('select set_order_eta(%L, 0)', gen_random_uuid()), 'Minit mesti');
+select pg_temp.fails('staf tak boleh ambil barisan', 'select wa_claim(5)', 'permission denied');
+select pg_temp.ok('10 minit: terus dimasak, pelanggan nampak masa', (select x->>'status' = 'cooking' and (x->>'eta_at')::timestamptz between now() + interval '9 minutes' and now() + interval '11 minutes' from get_order((select (v->>'token')::uuid from t where k = 'w')) x));
+\o /dev/null
+select set_order_status(pg_temp.oid((select (v->>'number')::int from t where k = 'w')), 'ready');
+\o
+select pg_temp.ok('status baru ganti mesej lama yang belum keluar', (select count(*) filter (where status = 'queued') = 1 and count(*) filter (where kind = 'cooking' and status = 'skipped') = 1 and count(*) filter (where kind = 'ready' and status = 'queued') = 1 from wa_messages));
+\o /dev/null
+select set_order_status(pg_temp.oid((select (v->>'number')::int from t where k = 'w')), 'cooking');
+\o
+select pg_temp.ok('undur tak hantar mesej', (select count(*) filter (where status = 'queued') = 0 from wa_messages));
+select pg_temp.fails('order siap tak boleh diberi minit', format('select set_order_eta(%L, 5)', pg_temp.oid(1)), 'dah berubah status');
+\o /dev/null
+select set_order_status(pg_temp.oid((select (v->>'number')::int from t where k = 'w')), 'new');
+\o
+select pg_temp.ok('undur ke baru buang masa', (select eta_at is null from orders where id = pg_temp.oid((select (v->>'number')::int from t where k = 'w'))));
+\o /dev/null
+reset role; select pg_temp.login(null); set role anon;
+select cancel_my_order((select (v->>'token')::uuid from t where k = 'w'));
+reset role;
+\o
+select pg_temp.ok('batal sendiri tak dihantar mesej', (select count(*) = 0 from wa_messages where kind = 'cancelled'));
+\o /dev/null
+update wa_messages set status = 'queued', created_at = now() - interval '31 minutes' where kind = 'ready';
+set role service_role;
+\o
+select pg_temp.ok('mesej lapuk tak dihantar', wa_claim(5) = '[]');
+reset role;

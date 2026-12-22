@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChefHat, Phone, Printer, Search } from 'lucide-react';
+import { ChefHat, MessageCircle, Phone, Printer, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { OrderStatus, StaffOrder } from '@/lib/types';
-import { businessDate, jam, minsAgo, nextTime, orderNo, parseRm, rm, waLink } from '@/lib/format';
+import { businessDate, jam, minsAgo, minsLeft, nextTime, orderNo, parseRm, rm, statusMessage, waLink } from '@/lib/format';
 import { beep, soundReady } from '@/lib/sound';
 import { Field, Sheet, Status, Toggle, useAct } from '@/components/ui';
 
@@ -41,7 +41,7 @@ export default function Orders() {
     else if (o.paid_at) act.run(() => api.setStatus(o.id, 'collected'), `Order ${orderNo(o.number)} diserah`, () => setFind(''));
     else setCollect(o);
   };
-  const card = (o: StaffOrder) => <Card key={o.id} o={o} busy={act.busy} stallName={s.name} onNext={() => next(o)} onCancel={() => setCancel(o)} onPrint={() => setPrint(o)}
+  const card = (o: StaffOrder) => <Card key={o.id} o={o} busy={act.busy} stallName={s.name} auto={s.wa_auto} onNext={() => next(o)} onEta={(m) => act.run(() => api.setEta(o.id, m), `Order ${orderNo(o.number)}: ${m} minit lagi`)} onCancel={() => setCancel(o)} onPrint={() => setPrint(o)}
     onBack={() => act.run(() => api.setStatus(o.id, o.status === 'collected' ? 'ready' : o.status === 'ready' ? 'cooking' : 'new'))}
     onPaid={(m) => act.run(() => api.setPaid(o.id, m), m ? 'Bayaran disahkan' : 'Tanda bayar dibuang')} onRefund={() => act.run(() => api.markRefunded(o.id), 'Pulangan direkod')} />;
   const finished = q.data.filter((o) => o.status === 'collected' || o.status === 'cancelled').reverse();
@@ -73,10 +73,10 @@ export default function Orders() {
   );
 }
 
-function Card({ o, busy, stallName, onNext, onBack, onCancel, onPaid, onRefund, onPrint }: { o: StaffOrder; busy: boolean; stallName: string; onNext: () => void; onBack: () => void; onCancel: () => void; onPaid: (m: 'qr' | null) => void; onRefund: () => void; onPrint: () => void }) {
+function Card({ o, busy, stallName, auto, onEta, onNext, onBack, onCancel, onPaid, onRefund, onPrint }: { o: StaffOrder; busy: boolean; stallName: string; auto: boolean; onEta: (m: number) => void; onNext: () => void; onBack: () => void; onCancel: () => void; onPaid: (m: 'qr' | null) => void; onRefund: () => void; onPrint: () => void }) {
   const live = ['new', 'cooking', 'ready'].includes(o.status);
-  const msg = o.status === 'ready' ? `Hai ${o.customer_name}, order nombor ${orderNo(o.number)} di ${stallName} dah siap. Boleh datang ambil.` : `Hai ${o.customer_name}, ini dari ${stallName} pasal order nombor ${orderNo(o.number)}.`;
-  const go = { new: ['Mula masak', 'btn-utama'], cooking: ['Dah siap', 'btn-biru'], ready: [o.paid_at ? 'Serah kepada pelanggan' : `Terima ${rm(o.total_sen)} dan serah`, 'btn-hijau'] }[o.status as 'new'];
+  const msg = statusMessage(o, stallName, api.demo || !live ? '' : `${location.origin}/o/${o.token}`), wa = auto ? [...(o.wa_messages ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1)?.status : undefined;
+  const go = { new: ['Tengah masak', 'btn-utama'], cooking: ['Dah siap', 'btn-biru'], ready: [o.paid_at ? 'Serah kepada pelanggan' : `Terima ${rm(o.total_sen)} dan serah`, 'btn-hijau'] }[o.status as 'new'];
   const small = 'min-h-11 px-1 text-sm font-semibold underline disabled:opacity-50';
   return (
     <article className="overflow-hidden rounded-xl border-[1.5px] border-[#b9bed4]" data-order={o.number}>
@@ -90,6 +90,11 @@ function Card({ o, busy, stallName, onNext, onBack, onCancel, onPaid, onRefund, 
         {o.note && <p className="mt-2 rounded-lg bg-[#fff3cd] px-3 py-2 text-sm font-semibold">Nota: {o.note}</p>}
         {live && !o.paid_at && o.payment_method === 'qr' && <div className="mt-3 rounded-lg bg-lantai p-3 text-sm"><p className="mb-2 font-semibold">{o.payment_claimed_at ? 'Pelanggan kata dah bayar QR. Semak app bank dulu.' : 'Pilih bayar QR, belum bayar.'}</p><button className="btn btn-kosong w-full" disabled={busy} onClick={() => onPaid('qr')}>Sahkan terima {rm(o.total_sen)}</button></div>}
         {go && <button className={`btn mt-3 min-h-13 w-full ${go[1]}`} disabled={busy} onClick={onNext}>{o.status === 'new' && <ChefHat size={20} />}{go[0]}</button>}
+        {(o.status === 'new' || o.status === 'cooking') && <div className="mt-3" role="group" aria-label="Berapa minit lagi siap">
+          <p className="mb-1 text-sm font-semibold">{o.status === 'cooking' && o.eta_at ? (minsLeft(o.eta_at) ? `Pelanggan diberitahu: ${minsLeft(o.eta_at)} minit lagi` : <span className="text-merah">Masa yang dijanjikan dah lepas</span>) : 'Berapa minit lagi siap?'}</p>
+          <div className="grid grid-cols-4 gap-2">{[5, 10, 15, 20].map((m) => <button key={m} className="btn btn-kosong min-h-12 px-0" aria-label={`${m} minit lagi`} disabled={busy} onClick={() => onEta(m)}>{m} min</button>)}</div></div>}
+        {o.customer_phone && live && <a className={`btn mt-3 w-full ${o.status === 'ready' && !auto ? 'btn-hijau' : 'btn-kosong'}`} href={waLink(o.customer_phone, msg)} target="_blank" rel="noreferrer"><MessageCircle size={18} />{{ new: 'WhatsApp: order diterima', cooking: 'WhatsApp: tengah masak', ready: 'WhatsApp: dah siap' }[o.status as 'new']}</a>}
+        {wa && wa !== 'skipped' && <p className={`mt-1 text-sm font-semibold ${wa === 'failed' ? 'text-merah' : 'text-pudar'}`}>{wa === 'failed' ? 'WhatsApp automatik tak sampai. Tekan butang WhatsApp di atas.' : wa === 'sent' ? 'WhatsApp automatik dah dihantar' : 'WhatsApp automatik sedang dihantar'}</p>}
         {o.status === 'cancelled' && o.paid_at && !o.refunded_at && <button className="btn btn-utama mt-3 w-full" disabled={busy} onClick={onRefund}>Dah pulangkan {rm(o.total_sen)}</button>}
         <div className="mt-1 flex flex-wrap items-center gap-x-4">
           {o.customer_phone && <a className={`${small} inline-flex items-center gap-1`} href={waLink(o.customer_phone, msg)} target="_blank" rel="noreferrer"><Phone size={15} />{o.customer_phone}</a>}
