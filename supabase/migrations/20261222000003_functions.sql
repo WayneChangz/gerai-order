@@ -20,7 +20,7 @@ language sql stable security definer set search_path = public as $$
       'accept_cash', accept_cash, 'accept_qr', accept_qr) from stall),
     'categories', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'sort', sort) order by sort, name), '[]') from categories),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'category_id', category_id, 'name', name, 'description', description,
-        'price_sen', price_sen, 'image', image, 'options', options, 'stock_left', stock_left, 'sort', sort,
+        'price_sen', price_sen, 'deal_qty', deal_qty, 'deal_price_sen', deal_price_sen, 'image', image, 'options', options, 'stock_left', stock_left, 'sort', sort,
         'is_sold_out', is_sold_out or coalesce(stock_left = 0, false)) order by sort, name), '[]')
       from menu_items where is_active))
 $$;
@@ -28,7 +28,7 @@ $$;
 create or replace function public._order_json(o public.orders) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('token', o.token, 'number', o.number, 'business_date', o.business_date, 'status', o.status,
-    'customer_name', o.customer_name, 'note', o.note, 'pickup_at', o.pickup_at, 'total_sen', o.total_sen,
+    'customer_name', o.customer_name, 'note', o.note, 'pickup_at', o.pickup_at, 'total_sen', o.total_sen, 'discount_sen', o.discount_sen,
     'payment_method', o.payment_method, 'payment_claimed_at', o.payment_claimed_at, 'paid_at', o.paid_at, 'refunded_at', o.refunded_at,
     'cancel_reason', o.cancel_reason, 'created_at', o.created_at, 'cooking_at', o.cooking_at, 'ready_at', o.ready_at, 'collected_at', o.collected_at,
     'items', (select jsonb_agg(jsonb_build_object('name', i.name, 'choices', i.choices, 'note', i.note, 'qty', i.qty, 'line_total_sen', i.line_total_sen) order by i.sort)
@@ -46,7 +46,7 @@ create or replace function public.place_order(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   s stall; o orders; it jsonb; m menu_items; g jsonb; c jsonb; picked text[]; labels text[]; n_in_group int; matched int;
-  unit int; q int; total int := 0; n int; i int := 0; ref uuid := (p->>'client_ref')::uuid;
+  unit int; q int; total int := 0; disc int := 0; n int; i int := 0; ref uuid := (p->>'client_ref')::uuid;
   counter boolean := coalesce(p->>'source', 'online') = 'kaunter'; nm text := trim(coalesce(p->>'name', '')); ph text := '';
   pick timestamptz := nullif(p->>'pickup_at', '')::timestamptz; meth pay_method; bd date := business_date(); need record;
 begin
@@ -118,10 +118,18 @@ begin
     total := total + unit * q; i := i + 1;
   end loop;
 
+  -- Harga set dikira atas semua unit makanan yang sama dalam order, walaupun perisa berlainan.
+  with d as (select oi.menu_item_id mid, min(oi.sort) first_line, (sum(oi.qty) / mi.deal_qty) * (mi.deal_qty * mi.price_sen - mi.deal_price_sen) v
+             from order_items oi join menu_items mi on mi.id = oi.menu_item_id where oi.order_id = o.id and mi.deal_qty is not null
+             group by oi.menu_item_id, mi.deal_qty, mi.price_sen, mi.deal_price_sen),
+       u as (update order_items oi set deal_discount_sen = d.v from d where oi.order_id = o.id and oi.menu_item_id = d.mid and oi.sort = d.first_line returning d.v)
+  select coalesce(sum(v), 0) into disc from u;
+  total := total - disc;
+
   if p ? 'expected_total_sen' and (p->>'expected_total_sen')::int <> total then
     raise exception 'Harga menu baru berubah. Semak semula order';
   end if;
-  update orders set total_sen = total where id = o.id returning * into o;
+  update orders set total_sen = total, discount_sen = disc where id = o.id returning * into o;
   return _order_json(o);
 end $$;
 
@@ -245,7 +253,9 @@ begin
                from generate_series(p_from, p_to, interval '1 day') d
                left join (select business_date, sum(total_sen) v, count(*) n from s group by 1) t on t.business_date = d::date),
       'items', (select coalesce(jsonb_agg(jsonb_build_object('name', name, 'qty', q, 'total_sen', v) order by q desc, name), '[]')
-               from (select i.name, sum(i.qty) q, sum(i.line_total_sen) v from order_items i join s on s.id = i.order_id group by 1) z)));
+               from (select i.name, sum(i.qty) q, sum(i.line_total_sen - i.deal_discount_sen) v from order_items i join s on s.id = i.order_id group by 1) z),
+      'choices', (select coalesce(jsonb_agg(jsonb_build_object('name', c, 'qty', q) order by q desc, c), '[]')
+               from (select c, sum(i.qty) q from order_items i join s on s.id = i.order_id cross join lateral unnest(string_to_array(i.choices, ', ')) c where c <> '' group by 1) z)));
 end $$;
 
 -- Supabase bagi EXECUTE pada anon secara automatik. Tarik semua, kemudian buka yang perlu sahaja.

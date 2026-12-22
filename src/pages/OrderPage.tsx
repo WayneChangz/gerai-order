@@ -19,18 +19,17 @@ export default function OrderPage() {
     was.current = o.status;
   }, [o]);
   if (o === undefined) return <Status q={q} />;
-  if (o === null) return <div className="p-10 text-center"><h1 className="sign text-4xl">Order tak dijumpai</h1><p className="my-4">Semak pautan, atau buat order baru.</p><Link to="/" className="btn btn-cili">Lihat menu</Link></div>;
+  if (o === null) return <div className="p-10 text-center"><h1 className="sign text-4xl">Order tak dijumpai</h1><p className="my-4">Semak pautan, atau buat order baru.</p><Link to="/" className="btn btn-utama">Lihat menu</Link></div>;
 
   const ready = o.status === 'ready', dead = o.status === 'cancelled', step = ['new', 'cooking', 'ready', 'collected'].indexOf(o.status);
   const head = { new: 'Order dah sampai ke gerai', cooking: 'Makanan sedang disediakan', ready: 'Dah siap, datang ambil', collected: 'Dah diambil. Selamat menjamu selera', cancelled: 'Order dibatalkan' }[o.status];
   const mapQ = o.stall.maps_url;
   return (
     <main className="pb-12">
-      <div style={{ '--tag-lubang': ready ? '#0b7a41' : dead ? '#dcdfec' : '#ffc71f' } as React.CSSProperties} className={ready ? 'bg-daun text-white' : dead ? 'bg-garis' : 'bg-kuning'}>
-        <div className="kanopi" />
-        <div className="mx-auto max-w-[560px] px-4 pt-6 pb-8 text-center">
-          <div className={`tag mx-auto w-[min(100%,330px)] ${ready ? 'goyang !bg-cili' : ''}`} data-testid="order-number">
-            <p className="text-lg font-bold">Nombor order</p><p className={`sign text-[8.5rem] tabular-nums ${dead ? 'line-through opacity-60' : ''}`}>{orderNo(o.number)}</p><p className="truncate text-lg font-bold">{o.customer_name || o.stall.name}</p>
+      <div className={ready ? 'bg-jingga' : dead ? 'bg-garis' : 'bg-biru text-white'}>
+        <div className="mx-auto max-w-[560px] px-4 pt-8 pb-8 text-center">
+          <div className={`tag mx-auto w-[min(100%,330px)] ${ready ? 'siap goyang' : ''}`} data-testid="order-number">
+            <p className="text-lg font-bold">Nombor order</p><p className={`sign text-[9.5rem] tabular-nums ${dead ? 'line-through opacity-60' : ''}`}>{orderNo(o.number)}</p><p className="truncate text-lg font-bold">{o.customer_name || o.stall.name}</p>
           </div>
           <h1 className="sign mt-6 text-4xl" role="status">{head}</h1>
           <p className="mt-2 text-lg font-semibold">{dead ? o.cancel_reason : ready ? 'Sebut nombor ini di gerai.' : o.status === 'collected' ? '' :
@@ -52,12 +51,13 @@ export default function OrderPage() {
 
         <section><h2 className="sign mb-2 text-2xl">Isi order</h2>
           <ul>{o.items.map((l, i) => <li key={i} className="flex justify-between gap-4 border-b border-garis py-2"><span><b>{l.qty} x {l.name}</b>{(l.choices || l.note) && <span className="block text-sm text-pudar">{[l.choices, l.note].filter(Boolean).join('. ')}</span>}</span><span className="tabular-nums">{rm(l.line_total_sen)}</span></li>)}</ul>
+          {o.discount_sen > 0 && <p className="flex justify-between pt-3 font-semibold text-daun"><span>Jimat harga set</span><span>-{rm(o.discount_sen)}</span></p>}
           <p className="flex justify-between py-3 text-lg font-bold"><span>Jumlah</span><span>{rm(o.total_sen)}</span></p>{o.note && <p className="text-pudar">Nota: {o.note}</p>}</section>
         {o.stall.location_text && <p className="flex items-start gap-2"><MapPin className="shrink-0" />{mapQ ? <a className="font-semibold underline" href={mapQ} target="_blank" rel="noreferrer">{o.stall.location_text}</a> : o.stall.location_text}</p>}
         <div className="grid gap-3">
           {o.stall.phone && <a className="btn btn-kosong" href={waLink(o.stall.phone, `Hai, saya nak tanya pasal order nombor ${orderNo(o.number)}.`)} target="_blank" rel="noreferrer">WhatsApp gerai</a>}
           <Link to="/" className="btn btn-kosong">Order lagi</Link>
-          {o.status === 'new' && !o.paid_at && !o.payment_claimed_at && <button className="min-h-11 text-cili underline" disabled={act.busy} onClick={() => act.run(() => api.cancelOrder(token))}>Batalkan order</button>}
+          {o.status === 'new' && !o.paid_at && !o.payment_claimed_at && <button className="min-h-11 text-merah underline" disabled={act.busy} onClick={() => act.run(() => api.cancelOrder(token))}>Batalkan order</button>}
         </div>
       </div>
     </main>

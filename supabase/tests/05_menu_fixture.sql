@@ -1,5 +1,6 @@
--- MENU CONTOH. Nama, harga dan pilihan di bawah cuma rekaan; tukar dalam Gerai > Menu.
-insert into public.stall (id, name, tagline, location_text) values (1, 'Gerai Contoh', 'Order dulu, sampai terus ambil', 'Tepi jalan (isi lokasi gerai)');
+-- Menu rekaan pelbagai jenis, untuk ujian sahaja. Menggantikan menu Dim Chikroll dalam database ujian.
+delete from public.menu_items; delete from public.categories;
+update public.stall set name = 'Gerai Contoh';
 
 insert into public.categories (id, name, sort) values
   ('00000000-0000-4000-8000-000000000001', 'Nasi & mi', 1),

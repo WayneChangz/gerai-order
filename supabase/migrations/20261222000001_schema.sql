@@ -56,6 +56,9 @@ create table public.menu_items (
   name text not null check (length(trim(name)) between 1 and 80),
   description text not null default '' check (length(description) <= 240),
   price_sen int not null check (price_sen between 0 and 1000000),
+  -- Harga set: setiap deal_qty unit (perisa campur pun boleh) berharga deal_price_sen, bukan deal_qty x price_sen.
+  deal_qty int check (deal_qty between 2 and 50),
+  deal_price_sen int check (deal_price_sen >= 0),
   image text not null default '',                -- 'art:nasi-lemak' atau URL gambar
   -- [{id, name, type: 'one'|'many', choices: [{id, name, price_sen}]}]
   options jsonb not null default '[]' check (jsonb_typeof(options) = 'array'),
@@ -63,7 +66,9 @@ create table public.menu_items (
   is_sold_out boolean not null default false,
   stock_left int check (stock_left >= 0),        -- null = tak dihadkan
   sort int not null default 0,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check ((deal_qty is null) = (deal_price_sen is null)),
+  check (deal_qty is null or deal_price_sen <= deal_qty * price_sen)
 );
 create index menu_items_category on public.menu_items (category_id, sort);
 
@@ -85,6 +90,7 @@ create table public.orders (
   note text not null default '',
   pickup_at timestamptz,                                  -- null = secepat mungkin
   total_sen int not null check (total_sen >= 0),
+  discount_sen int not null default 0 check (discount_sen >= 0),   -- jimat dari harga set, dah ditolak dalam total_sen
   payment_method public.pay_method not null,
   payment_claimed_at timestamptz,
   paid_at timestamptz,
@@ -112,6 +118,7 @@ create table public.order_items (
   qty int not null check (qty between 1 and 50),
   unit_price_sen int not null check (unit_price_sen >= 0),
   line_total_sen int not null check (line_total_sen >= 0),
+  deal_discount_sen int not null default 0,      -- jimat set bagi makanan ini, direkod pada baris pertamanya
   sort int not null default 0
 );
 create index order_items_order on public.order_items (order_id);

@@ -24,5 +24,7 @@ jobs:
       - run: |
           createdb gerai_test
           for f in supabase/tests/00_supabase_shim.sql supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d gerai_test -f "$f"; done
-          psql -d gerai_test -f supabase/tests/10_functional.sql > out.txt 2>&1; cat out.txt
+          psql -d gerai_test -f supabase/tests/04_chikroll.sql > out.txt 2>&1
+          psql -q -v ON_ERROR_STOP=1 -d gerai_test -f supabase/tests/05_menu_fixture.sql
+          psql -d gerai_test -f supabase/tests/10_functional.sql >> out.txt 2>&1; cat out.txt
           ! grep -Eq 'FAIL|ERROR' out.txt

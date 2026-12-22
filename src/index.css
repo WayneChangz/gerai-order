@@ -1,14 +1,14 @@
 @import 'tailwindcss';
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
-  --font-sign: 'Passion One', 'Arial Narrow', sans-serif;
-  --color-kuning: #ffc71f;
-  --color-cili: #c8161d;
-  --color-cili-tua: #9d0f15;
-  --color-kanvas: #123c8c;
-  --color-kanvas-tua: #0c2a64;
+  --font-sign: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --color-biru: #011997;
+  --color-biru-tua: #010f63;
+  --color-jingga: #f9a51a;
+  --color-jingga-tua: #e89205;
+  --color-merah: #c0141c;
   --color-daun: #0b7a41;
-  --color-dakwat: #171b3a;
+  --color-dakwat: #0a1145;
   --color-pudar: #5a5f7d;
   --color-garis: #dcdfec;
   --color-lantai: #f3f5fb;
@@ -19,25 +19,27 @@
   button, a, label, summary { touch-action: manipulation; }
   button, select, label:has(input) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--color-kanvas); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-biru); outline-offset: 2px; }
   dialog { color: inherit; }
 }
-@utility sign { font-family: var(--font-sign); font-weight: 700; line-height: 0.95; letter-spacing: 0.002em; }
+@utility sign { font-family: var(--font-sign); font-weight: 800; line-height: 0.95; }
 @utility field { width: 100%; min-height: 46px; border: 1.5px solid #b9bed4; border-radius: 10px; background: #fff; padding: 9px 12px; font-size: 16px; }
 @utility btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; border-radius: 10px; font-weight: 700; text-align: center; &:disabled { opacity: 0.5; } }
-@utility btn-cili { background: var(--color-cili); color: #fff; &:hover:not(:disabled) { background: var(--color-cili-tua); } }
-@utility btn-biru { background: var(--color-kanvas); color: #fff; &:hover:not(:disabled) { background: var(--color-kanvas-tua); } }
+@utility btn-utama { background: var(--color-jingga); color: var(--color-dakwat); &:hover:not(:disabled) { background: var(--color-jingga-tua); } }
+@utility laung { font-family: var(--font-sign); font-weight: 800; font-style: italic; line-height: 0.92; text-transform: uppercase; }
+@utility btn-biru { background: var(--color-biru); color: #fff; &:hover:not(:disabled) { background: var(--color-biru-tua); } }
 @utility btn-hijau { background: var(--color-daun); color: #fff; &:hover:not(:disabled) { filter: brightness(0.9); } }
 @utility btn-kosong { border: 1.5px solid #b9bed4; background: #fff; &:hover:not(:disabled) { border-color: var(--color-dakwat); } }
 @utility scroll-x { overflow-x: auto; scrollbar-width: none; }
 
-/* Kanopi gerai: jalur merah putih dengan hujung melengkung */
-.kanopi { height: 22px; background: radial-gradient(circle at 20px 0, var(--color-cili) 20px, transparent 20.5px) 0 0 / 80px 22px repeat-x, radial-gradient(circle at 60px 0, #fff 20px, transparent 20.5px) 0 0 / 80px 22px repeat-x; }
+/* Bingkai putih nipis macam poster gerai */
+.bingkai { position: relative; background: var(--color-biru); color: #fff; }
+.bingkai::before { content: ''; position: absolute; inset: 10px; border: 2px solid #fff; pointer-events: none; }
 
 /* Tag nombor plastik */
-.tag { position: relative; background: var(--color-cili); color: #fff; border-radius: 28px; padding: 46px 28px 22px; text-align: center; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px var(--color-cili); }
-.tag::before { content: ''; position: absolute; top: 20px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--tag-lubang, #ffc71f); }
-.tag.siap { background: var(--color-daun); box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px var(--color-daun); }
+.tag { --tag: var(--color-jingga); --atas: var(--color-dakwat); --lubang: var(--color-biru); position: relative; background: var(--tag); color: var(--atas); border-radius: 28px; padding: 46px 28px 22px; text-align: center; box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 9px var(--tag); }
+.tag::before { content: ''; position: absolute; top: 20px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--lubang); }
+.tag.siap { --tag: var(--color-biru); --atas: #fff; --lubang: var(--color-jingga); }
 
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border: 0; padding: 0; border-radius: 20px 20px 0 0; background: #fff; overflow: hidden; }
 dialog.sheet[open] { display: flex; flex-direction: column; animation: naik 0.2s ease-out; }

@@ -40,7 +40,7 @@ export default function Settings({ onSignOut }: { onSignOut: () => void }) {
           <div className="flex items-center gap-4">{s.qr_image_url && <div className="w-28 shrink-0">{s.qr_image_url === 'demo:qr' ? <DemoQr /> : <img src={s.qr_image_url} alt="QR DuitNow gerai" />}</div>}<label className="btn btn-kosong">{up ? 'Memuat naik…' : 'Muat naik gambar QR'}<input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} /></label></div>
           {text('qr_account_name', 'Nama pada akaun QR', 80, 'Pelanggan semak nama ini sebelum bayar.')}</section>
       </div>
-      <div className="sticky bottom-0 mt-6 border-t border-garis bg-white py-3">{err && <p role="alert" className="mb-2 font-semibold text-cili">{err}</p>}<button className="btn btn-cili w-full md:w-auto" disabled={act.busy || up} onClick={save}>Simpan tetapan</button></div>
+      <div className="sticky bottom-0 mt-6 border-t border-garis bg-white py-3">{err && <p role="alert" className="mb-2 font-semibold text-merah">{err}</p>}<button className="btn btn-utama w-full md:w-auto" disabled={act.busy || up} onClick={save}>Simpan tetapan</button></div>
       <section className="mt-8 grid gap-3 sm:grid-cols-2"><Link className="btn btn-kosong" to="/gerai/poster">Poster QR untuk gerai</Link><Link className="btn btn-kosong" to="/papan">Papan nombor untuk TV atau tablet</Link></section>
       <Team /><button className="mt-6 min-h-11 underline" onClick={onSignOut}>Log keluar</button>
     </main>

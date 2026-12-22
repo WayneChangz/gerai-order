@@ -3,16 +3,21 @@ import { businessDate, csv, jam, nextTime, normalizePhone, parseRm, pickupSlots,
 import { addLine, cartTotal, defaultChoices, unitPrice, validLines } from './cart';
 import { sampleItems } from './sampleMenu';
 
-const items = sampleItems(), nasi = items[0];
+const [roll] = sampleItems(), items = [roll];
+const nasi = { ...roll, id: 'n', price_sen: 850, deal_qty: null, deal_price_sen: null, options: [{ id: 'g', name: 'Tambah', type: 'many' as const, choices: [{ id: 't', name: 'Telur', price_sen: 150 }] }] };
 describe('troli', () => {
-  it('harga ikut pilihan', () => expect(unitPrice(nasi, ['s-lebih', 't-telur'])).toBe(1050));
-  it('item sama bergabung, pilihan lain berasingan', () => {
-    let c = addLine([], nasi, 1, ['s-biasa', 't-telur'], ''); c = addLine(c, nasi, 2, ['t-telur', 's-biasa'], ' '); c = addLine(c, nasi, 1, ['s-lebih'], '');
-    expect(c.map((l) => l.qty)).toEqual([3, 1]); expect(cartTotal(c, items)).toBe(3 * 1000 + 900);
+  it('harga ikut tambahan', () => expect(unitPrice(nasi, ['t'])).toBe(1000));
+  it('pilihan asal ikut yang disyorkan', () => expect(defaultChoices(roll)).toEqual(['sos-garchee', 'sea-garlic-herb']));
+  it('1 RM12, 2 RM23, 3 RM35, 4 RM46, perisa campur', () => {
+    let c = addLine([], roll, 1, ['sos-garchee', 'sea-bbq'], ''); expect(cartTotal(c, items)).toBe(1200);
+    c = addLine(c, roll, 1, ['sos-smoke-bbq', 'sea-bbq'], ''); expect(c).toHaveLength(2); expect(cartTotal(c, items)).toBe(2300);
+    c = addLine(c, roll, 1, ['sea-bbq', 'sos-garchee'], ' '); expect(c).toHaveLength(2); expect(cartTotal(c, items)).toBe(3500);
+    c = addLine(c, roll, 1, ['sos-garchee', 'sea-bbq'], ''); expect(cartTotal(c, items)).toBe(4600);
+    expect(cartTotal(addLine(c, nasi, 2, ['t'], ''), [roll, nasi])).toBe(6600);
   });
   it('buang item habis atau pilihan tak sah', () => {
-    const c = addLine([], nasi, 1, defaultChoices(nasi), '');
-    expect(validLines(c, items)).toHaveLength(1); expect(validLines(c, [{ ...nasi, is_sold_out: true }])).toHaveLength(0); expect(validLines(c, [{ ...nasi, options: [] }])).toHaveLength(0);
+    const c = addLine([], roll, 1, defaultChoices(roll), '');
+    expect(validLines(c, items)).toHaveLength(1); expect(validLines(c, [{ ...roll, is_sold_out: true }])).toHaveLength(0); expect(validLines(c, [{ ...roll, options: [] }])).toHaveLength(0);
   });
 });
 describe('format', () => {

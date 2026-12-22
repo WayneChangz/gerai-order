@@ -11,8 +11,8 @@ export default function Board() {
       {nums.length ? <ul className="mt-5 flex flex-wrap gap-x-10 gap-y-3">{nums.map((n) => <li key={n} className={`sign tabular-nums ${size}`}>{orderNo(n)}</li>)}</ul> : <p className="mt-5 text-xl font-semibold opacity-80">{empty}</p>}</section>);
   return (
     <main className="grid min-h-[calc(100dvh-44px)] md:grid-cols-[3fr_2fr]">
-      {col('Siap, sila ambil', q.data.ready, 'bg-daun text-white', 'text-[clamp(5rem,13vw,12rem)]', 'Nombor yang siap akan keluar di sini.')}
-      {col('Sedang disediakan', q.data.cooking, 'bg-kuning', 'text-[clamp(3rem,6vw,6rem)]', 'Tiada order sedang dimasak.')}
+      {col('Siap, sila ambil', q.data.ready, 'bg-jingga', 'text-[clamp(5rem,13vw,12rem)]', 'Nombor yang siap akan keluar di sini.')}
+      {col('Sedang disediakan', q.data.cooking, 'bg-biru text-white', 'text-[clamp(3rem,6vw,6rem)]', 'Tiada order sedang dimasak.')}
     </main>
   );
 }

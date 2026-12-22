@@ -1,6 +1,6 @@
-# Order gerai
+# Dim Chikroll: order online
 
-Laman order untuk gerai makanan tepi jalan. Pelanggan order dari telefon, dapat nombor, sampai di gerai sebut nombor dan ambil.
+Laman order untuk gerai Dim Chikroll. Tema, sos dan seasoning ikut poster gerai; logo dan gambar dilukis semula. Pelanggan order dari telefon, dapat nombor, sampai di gerai sebut nombor dan ambil.
 
 React, TypeScript, Vite dan Tailwind, dengan Supabase (Postgres, Auth, Realtime, Storage). Projek ini berasingan dari BemosFix POS.
 
@@ -26,12 +26,13 @@ Tanpa `VITE_SUPABASE_URL`, app jalan dalam **mod demo**: data rekaan, disimpan d
 3. **Terus daftar akaun pemilik** di `/gerai` sebaik laman naik. Akaun pertama yang daftar jadi pemilik.
 4. Import repo ke Vercel. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Jangan sekali-kali guna kunci `service_role`.
 5. Dalam Supabase > Authentication > URL Configuration, isi alamat laman Vercel.
-6. Di `/gerai/tetapan`: nama gerai, WhatsApp, lokasi, QR DuitNow. Di `/gerai/menu`: ganti menu contoh.
+6. Di `/gerai/tetapan`: nama gerai, WhatsApp, lokasi, QR DuitNow. Di `/gerai/menu`: semak menu dan harga.
 7. Cetak poster QR, kemudian tekan suis untuk buka gerai.
 
 ## Peraturan penting
 
 - Harga, pilihan, stok dan jumlah dikira dalam database (`place_order`), bukan dalam telefon pelanggan.
+- Harga set: 1 RM12, 2 RM23. Setiap dua unit dapat harga set walaupun perisa berlainan (3 = RM35, 4 = RM46). Ubah di Menu.
 - Pelanggan tak boleh baca mana-mana jadual. Setiap order ada pautan rahsia sendiri.
 - Nombor order mula dari 001 setiap hari. Hari bertukar pukul 5 pagi.
 - Order berhenti sendiri pada waktu tutup yang dipilih masa buka gerai.

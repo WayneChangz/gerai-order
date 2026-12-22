@@ -26,7 +26,7 @@ await step('tetapan: nama gerai, telefon, QR dimuat naik', async () => {
 });
 await step('menu: tambah makanan baru dengan pilihan', async () => {
   await stall.getByRole('link', { name: 'Menu', exact: true }).click(); await stall.getByRole('button', { name: 'Tambah makanan' }).click(); const d = stall.getByRole('dialog');
-  await d.locator('[name=item-name]').fill('Laksa ujian'); await d.locator('[name=item-price]').fill('6.50'); await d.getByRole('button', { name: 'Tambah kumpulan pilihan' }).click();
+  await d.locator('[name=item-name]').fill('Laksa ujian'); await d.locator('[name=item-price]').fill('6.50'); await d.locator('[name=deal-qty]').fill('2'); await d.locator('[name=deal-price]').fill('12.00'); await d.getByRole('button', { name: 'Tambah kumpulan pilihan' }).click();
   await d.getByLabel('Nama kumpulan').fill('Tambah'); await d.getByLabel('Nama pilihan').fill('Telur puyuh'); await d.getByLabel('Harga tambahan').fill('1.20'); await d.getByRole('button', { name: 'Simpan', exact: true }).click(); await has(stall, 'Laksa ujian');
 });
 await step('menu: hadkan baki karipap kepada 2', async () => { const r = stall.getByTestId('admin-item').filter({ hasText: 'Karipap' }); await r.locator('input').fill('2'); await r.locator('input').press('Enter'); await has(stall, 'Baki disimpan'); });

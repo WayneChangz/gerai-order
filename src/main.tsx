@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import '@fontsource/passion-one/700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource-variable/figtree/index.css';
 import './index.css';
 import { api, resetDemo, single } from './lib/api';
@@ -27,7 +28,7 @@ function DemoBar() {
           {[['pelanggan', '/', 'Pelanggan'], ['gerai', '/gerai', 'Gerai'], ['papan', '/papan', 'Papan']].map(([k, to, l]) => (
             <Link key={k} to={to} aria-current={tab === k ? 'page' : undefined} className={`flex min-h-11 items-center px-3 font-semibold whitespace-nowrap ${tab === k ? 'bg-white text-dakwat' : ''}`}>{l}</Link>))}
         </nav>
-        <span className="ml-auto hidden py-2 opacity-80 sm:block">Demo: menu, harga dan jualan rekaan, disimpan dalam browser ini sahaja</span>
+        <span className="ml-auto hidden py-2 opacity-80 sm:block">Demo: nama pelanggan dan jualan rekaan, disimpan dalam browser ini sahaja</span>
         <button className="min-h-11 px-1 whitespace-nowrap underline max-sm:ml-auto" onClick={() => { resetDemo(); void qc.invalidateQueries(); }}>Mula semula<span className="sm:hidden"> demo</span></button>
       </div>
     </div>

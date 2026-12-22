@@ -32,4 +32,5 @@ SQL
 for f in supabase/migrations/*.sql; do
   su postgres -c "psql -q -v ON_ERROR_STOP=1 -d $DB " < "$f" 2>&1 | grep -v wal_level | grep -v 'HINT:  Set wal_level' || true
 done
+su postgres -c "psql -q -v ON_ERROR_STOP=1 -d $DB" < supabase/tests/05_menu_fixture.sql
 echo "e2e database ready"
